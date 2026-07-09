@@ -10,3 +10,5 @@ gdi32
 winmm
 -I
 tinyfiledialogs
+-I
+utils

@@ -50,3 +50,24 @@ modules.order
 Module.symvers
 Mkfile.old
 dkms.conf
+
+
+# other
+lib/
+include/
+./*/*/lib/
+lib/
+./*/*/include/
+tinyfiledialogs/
+.vscode/
+
+# ms office files
+*.pptx
+*.ppt
+*.docx
+*.docx
+*.xls
+*.xlsx
+
+# archive files
+.zip

@@ -1,0 +1,107 @@
+#pragma once
+
+#include <math.h>
+#include <stdio.h>
+#include <stddef.h>
+#include <stdbool.h> // provide bool
+
+#define true 1
+#define false 0
+
+#define DATA_IO
+
+// typedef int bool;
+
+typedef struct {
+    double x,y;
+
+} Vec2;
+
+typedef struct {
+    long x,y;
+
+} iVec2;
+
+typedef struct {
+    double x,y,z;
+
+} Vec3;
+
+typedef struct {
+    Vec2* vector;
+    unsigned long len;
+
+} LVector2;
+
+typedef struct {
+    Vec3* vector;
+    unsigned long len;
+
+} LVector3;
+
+typedef struct {
+    double* array;
+    unsigned long len;
+
+} Array;
+
+typedef struct {
+    Array* vector;
+    Vec2 shape;
+} Array2d;
+
+typedef struct {
+    double mse;
+    double R_2;
+    double R_2_adj; // this is for linear model only, r_2_adj = 1 - (1-r_2)
+    double RMSE;
+
+} model_evaluation;
+
+typedef struct {
+    double k,b; // as same as Vector2
+} linear2d_para;
+
+typedef struct {
+    linear2d_para para; // similar to Vector2
+    model_evaluation evaluation;
+
+} linear_2d_model;
+
+typedef struct {
+    double average;
+    double min;
+    double max;
+    double sum;
+    unsigned long length;
+
+} data_1d_feature;
+
+
+// function declares
+void model_linear2d_para_to_Vector2(const linear2d_para* para,Vec2* vec);
+
+Array2d* Array2d_init(Array2d* vec,const Vec2 shape);
+
+void getmaxmin_LVector2(LVector2 data, Vec2 *xr,Vec2 *yr);
+void get_data_1d_feature(const double* data,unsigned long len,data_1d_feature* df);
+
+double fn_mse_vec(const LVector2 data);
+double fn_mse_model_with_data(const linear_2d_model model,const LVector2 data);
+
+double pred_2d_linear(const linear_2d_model model,double x);
+size_t pred_2d_linear_carr(const linear_2d_model model,const double xdata[],double ydata[],size_t len);
+size_t pred_2d_linear_arr(const linear_2d_model model,const Array xdata,Array ydata);
+size_t pred_2d_linear_vec(const linear_2d_model model,LVector2 vecl);
+
+void calc_2d_linear_least_squares(linear_2d_model* model,const LVector2 data,const bool need_evaluate);
+
+#ifdef DATA_IO
+
+int print_LVector2(LVector2* lVector2,int prec);
+int print_LVector3(LVector3* lvec3,int prec);
+int save_vec_to_file(const void* lvec,FILE* file,const int dimension);
+
+#endif
+
+void show_linear_2d_model_info(const linear_2d_model model);

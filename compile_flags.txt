@@ -8,3 +8,5 @@ raylib
 gdi32
 -l
 winmm
+-I
+tinyfiledialogs

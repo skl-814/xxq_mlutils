@@ -4,7 +4,7 @@ CFLAGS=-O1 -Itinyfiledialogs -Iinclude -I./utils
 LDFLAGS=-L. -Llib 
 LDLIBS= -lraylib -lgdi32 -lwinmm -lComdlg32 -lOle32
 
-all: test
+all: test a mb mc lrmd
 	# pass
 
 asd: asd.c
@@ -35,4 +35,4 @@ libtinyfiledialogs: tinyfiledialogs/tinyfiledialogs.c
 clean:
 	rm *.exe
 	rm *.a
-	rm *.o
+  rm *.o

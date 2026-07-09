@@ -4,6 +4,7 @@
 #include <stdio.h>
 #include <stddef.h>
 #include <stdbool.h> // provide bool
+#include <float.h> // provide DBL_MIN
 
 #define true 1
 #define false 0
@@ -26,6 +27,12 @@ typedef struct {
     double x,y,z;
 
 } Vec3;
+
+typedef struct {
+    size_t dimension;
+    double vector[];
+
+} VecN; // similiar to Array
 
 typedef struct {
     Vec2* vector;
@@ -84,6 +91,10 @@ void model_linear2d_para_to_Vector2(const linear2d_para* para,Vec2* vec);
 Array2d* Array2d_init(Array2d* vec,const Vec2 shape);
 
 void getmaxmin_LVector2(LVector2 data, Vec2 *xr,Vec2 *yr);
+double get_max_Array(Array arr);
+double get_min_Array(Array arr);
+void qsort_Array(Array arr, bool reverse);
+
 void get_data_1d_feature(const double* data,unsigned long len,data_1d_feature* df);
 
 double fn_mse_vec(const LVector2 data);

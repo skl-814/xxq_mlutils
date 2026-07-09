@@ -25,6 +25,9 @@ lrmd: lrmd.c utils/matrix.c utils/matrix.h
 aknn: aknn.c utils/smath.c utils/smath.h utils/dataset.c utils/dataset.h utils/plot.c utils/plot.h
 	$(CC) -o aknn aknn.c $(CFLAGS) utils/smath.c utils/dataset.c utils/plot.c $(LDFLAGS) $(LDLIBS)
 
+bknn: aknn.c utils/smath.c utils/smath.h utils/dataset.c utils/dataset.h utils/plot.c utils/plot.h utils/knn.c utils/knn.h
+	$(CC) -o bknn bknn.c $(CFLAGS) utils/smath.c utils/dataset.c utils/plot.c utils/knn.c $(LDFLAGS) $(LDLIBS)
+
 lr: libtinyfiledialogs a.c
 	$(CC) -o lr a.c $(CFLAGS) $(LDFLAGS) $(LDLIBS) -ltinyfiledialogs
 

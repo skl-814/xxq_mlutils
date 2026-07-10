@@ -106,10 +106,10 @@ size_t pred_2d_linear_arr(const linear_2d_model model,const Array xdata,Array yd
 size_t pred_2d_linear_vec(const linear_2d_model model,LVector2 vecl);
 
 void calc_2d_linear_least_squares(linear_2d_model* model,const LVector2 data,const bool need_evaluate);
-
+void calc_2d_linear_grad_drop_iterable(linear_2d_model *model, const LVector2 data, const double learn_rate, const bool needevaluate);
 #ifdef DATA_IO
 
-int print_LVector2(LVector2* lVector2,int prec);
+int print_LVector2(LVector2* lvec2,int prec);
 int print_LVector3(LVector3* lvec3,int prec);
 int save_vec_to_file(const void* lvec,FILE* file,const int dimension);
 

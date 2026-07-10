@@ -14,13 +14,11 @@
 void DrawMainPlot();
 
 double randint2(Vec2 range) {
-    // srand(time(NULL));
-    int r = 0;
-    while(r==0) {
-        r = rand(); // avoid get zero
+    double span = range.y - range.x;
+    if (span <= 0.0) {
+        return range.x;
     }
-    double rt = (range.y-range.x) / r + range.x;
-    return rt;
+    return range.x + ((double)rand() / (double)RAND_MAX) * span;
 }
 
 
@@ -334,7 +332,7 @@ int main() {
     data.len = pnum;
     data.vector = (Vec2*) calloc(pnum,sizeof(Vec2));
 
-    gen_test_data_linear_2d_vec(pnum, (Vec2){0,80}, (Vec2){2,50}, (Vec2) {15,28}, data);
+    gen_test_data_linear_2d_vec(pnum, (Vec2){0,100}, (Vec2){2,50}, (Vec2) {0.1,0.5}, data);
 
     puts("generated test data\nthe data:\n");
     print_LVector2(&data, 4);
@@ -362,9 +360,10 @@ int main() {
 
         ClearBackground(RAYWHITE);
 
-        PlotScatter(data, (iVec2){10, 10}, (iVec2){800,600}, "test data", "X", "Y",uiconf);
+        // PlotScatter(data, (iVec2){10, 10}, (iVec2){800,600}, "test data", "X", "Y",uiconf);
         // _PlotScatter(data, (iVec2){10,10}, (iVec2){800, 600}, uiconf);
-        
+        PlotScatter_with_2d_linear_model_pred(model, data, (iVec2){10, 10}, (iVec2){800,600}, "test data", "X", "Y",uiconf);
+
         EndDrawing();
     }
 

@@ -1,5 +1,6 @@
 #include "raylib.h"
 #include "smath.h"
+#include <stdio.h>
 // #include "matrix.h"
 #include "plot.h"
 
@@ -91,6 +92,16 @@ ymin/ xmin |---------------------------------------
 //     }
 // }
 
+Font getuifont() {
+    char path[] = "C:\\Windows\\Fonts\\times.ttf";
+
+    if (FileExists(path)) {
+        Font font = LoadFont(path);
+        return font;
+    }
+    return GetFontDefault();
+}
+
 void PlotScatter(const LVector2 data, const iVec2 pos, const iVec2 size, const char* title, const char* xtitle, const char* ytitle, Uiconfig uiconf) {
     
     int width = size.x, height = size.y;
@@ -117,6 +128,7 @@ void PlotScatter(const LVector2 data, const iVec2 pos, const iVec2 size, const c
     DrawTextEx(uiconf.font, title, (Vector2){pos.x + posx, pos.y}, 20, 1.0, title_color);
     
     oy += textsize.y;
+    rheight -= textsize.y;
 
     // prepare to transfer the data points. (get range of data) and for drawing the corner (ymin / xmin), and the xmax,ymax of axis
     Vec2 xr,yr;
@@ -124,6 +136,24 @@ void PlotScatter(const LVector2 data, const iVec2 pos, const iVec2 size, const c
 
     double xmin = xr.x, xmax = xr.y;
     double ymin = yr.x, ymax = yr.y;
+
+    double xrange = xmax - xmin;
+    double yrange = ymax - ymin;
+    // process if the range of x or y is too small
+    if (xrange < 1e-6) {
+        xmin -= 1.0;
+        xmax -= 1.0;
+        xr.x = xmin, xr.y = xmax;
+    }
+    if (yrange < 1e-6) {
+        ymin -= 1.0;
+        ymax += 1.0;
+    }
+    // reserve for space,avoid the point showed on the edge of points' area
+    xmin -= xrange * 0.05;
+    xmax += xrange * 0.05;
+    ymin -= yrange * 0.05;
+    ymax += yrange * 0.05;
 
     // char xminstr[8], yminstr[8];
     // sprintf(xminstr, "%.2lf",xmin);
@@ -133,13 +163,12 @@ void PlotScatter(const LVector2 data, const iVec2 pos, const iVec2 size, const c
     // draw the corner (ymin / xmin)
     char xmaxstr[8], ymaxstr[8];        
     sprintf(xmaxstr, "%.2lf",xmax);
-
     sprintf(ymaxstr, "%.2lf",ymax);
     char corner_numstr[16];
     sprintf(corner_numstr, "%.2lf / %.2lf", ymin, xmin);
 
     textsize = MeasureTextEx(uiconf.font, corner_numstr, numfontsize, 1.0);
-    DrawTextEx(uiconf.font, corner_numstr, (Vector2){ox, oy+rheight+textsize.y}, numfontsize, 1.0, num_color);
+    DrawTextEx(uiconf.font, corner_numstr, (Vector2){ox, pos.y+rheight}, numfontsize, 1.0, num_color);
     ox += textsize.x;
 
 
@@ -153,6 +182,7 @@ void PlotScatter(const LVector2 data, const iVec2 pos, const iVec2 size, const c
     DrawTextEx(uiconf.font, ytitle, (Vector2){pos.x, oy}, 20, 1.0, ytitle_color);
 
     oy += textsize.y;
+    rheight -= textsize.y;
      
     // draw x title
     textsize = MeasureTextEx(uiconf.font, xtitle, 20, 1.0);
@@ -170,6 +200,14 @@ void PlotScatter(const LVector2 data, const iVec2 pos, const iVec2 size, const c
     if (uiconf.bg_color.a==0&&uiconf.bg_color.b==0&&uiconf.bg_color.g==0&uiconf.bg_color.r==0) { // seems that the bg_color not given
         uiconf.bg_color = RAYWHITE;
     }
+
+    // reject to draw if the are is too small
+    if (rwidth <= 0 || rheight <= 0) {
+        printf("Error: UNENOUGH PLOT AREA SIZE\n");
+        printf("Debug: rwidth=%d, rheight=%d", rwidth, rheight);
+        return;
+    }
+
     DrawRectangle(ox, oy, rwidth, rheight, uiconf.bg_color);
 
     // draw X-axis line
@@ -189,6 +227,10 @@ void PlotScatter(const LVector2 data, const iVec2 pos, const iVec2 size, const c
     }
     
     // draw data points
+    // draw data points
+    if (fabs(xmax-xmin)< 1e-6) xmax = xmin + 1.0;
+    if (fabs(ymax-ymin)< 1e-6) ymax = ymin + 1.0;
+
     double xzoom = rwidth / (xmax - xmin);
     double yzoom = rheight / (ymax - ymin);
     Vec2 point;
@@ -200,6 +242,8 @@ void PlotScatter(const LVector2 data, const iVec2 pos, const iVec2 size, const c
         point.y *= yzoom;
         DrawCircle(ox+ point.x, oy+rheight- point.y, 2, point_color);
     }
+
+    return;
 }
 
 

@@ -1,6 +1,8 @@
-#include "dataset.h"
+#pragma once
 
 #include "raylib.h"
+
+#include "dataset.h"
 #include "smath.h"
 
 typedef struct {
@@ -8,6 +10,8 @@ typedef struct {
     str theme;
     Color bg_color;
 } Uiconfig;
+
+Font getuifont();
 
 void PlotScatter(const LVector2 data, const iVec2 pos, const iVec2 size, const char* title, const char* xtitle, const char* ytitle, Uiconfig uiconf);
 

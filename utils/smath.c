@@ -71,6 +71,51 @@ unsigned long get_deciminal_length(long long num) {
     return len;
 }
 
+double get_max_Array(Array arr) {
+    double max = DBL_MIN;
+    for (size_t i=0;i<arr.len;i++) {
+        if (arr.array[i] > max) {
+            max = arr.array[i];
+        }
+    }
+    return max;
+}
+
+double get_min_Array(Array arr) {
+    double min = DBL_MAX;
+    for (size_t i=0;i<arr.len;i++) {
+        if (arr.array[i] < min) {
+            min = arr.array[i];
+        }
+    }
+    return min;
+}
+
+int _qsort_array_cmp(const void* a, const void* b) {
+    // a>b -> 1
+    // a<b -> -1
+    // a==b -> 0
+    double ba = *(double*)a;
+    double bb = *(double*)b;
+    return (ba>bb) - (ba<bb); //(a>b) || -(a<b); // || 0;
+}
+
+int _qsort_array_cmp_rev(const void* a, const void* b) {
+    // a>b -> -1
+    // a<b -> 1
+    // a==b -> 0
+    double ba = *(double*)a;
+    double bb = *(double*)b;
+    return (ba<bb) - (ba>bb); //-(a>b) || (a<b); // || 0;
+}
+void qsort_Array(Array arr, bool reverse) {//defaultly sort it as max,...,min
+    if (reverse) {
+        qsort(arr.array, arr.len, sizeof(double), _qsort_array_cmp_rev);
+    } else {
+        qsort(arr.array, arr.len, sizeof(double), _qsort_array_cmp);
+    }
+}
+
 // end of basic maths helper function
 
 // data structure file I/O helper functions

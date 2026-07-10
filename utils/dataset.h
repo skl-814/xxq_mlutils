@@ -19,6 +19,33 @@ typedef struct {
     Array dimensions;
 } dataset;
 
+typedef Vec2 Point2d;
+
+typedef struct {
+    size_t len;
+    int* ilabels;
+} iLabels;
+
+typedef struct {
+    int min;
+    int max;
+    int ilabel_counter;
+    iLabels ilabels;
+} ilabel_info;
+
+typedef struct {
+    Point2d point;
+    int ilabeltype;
+
+} Point2d_ilabeled;
+
+typedef struct {
+    size_t len;
+    ilabel_info label_info;
+    Point2d_ilabeled points[];
+
+} LPoint2d_ilabeled;
+
 // helper funcs
 
 double maxlf(double a,double b);

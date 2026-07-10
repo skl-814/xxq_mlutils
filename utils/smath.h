@@ -3,7 +3,8 @@
 #include <math.h>
 #include <stdio.h>
 #include <stddef.h>
-#include <stdbool.h>
+#include <stdbool.h> // provide bool
+#include <float.h> // provide DBL_MIN
 
 #define true 1
 #define false 0
@@ -26,6 +27,12 @@ typedef struct {
     double x,y,z;
 
 } Vec3;
+
+typedef struct {
+    size_t dimension;
+    double *vector;
+
+} VecN; // similiar to Array
 
 typedef struct {
     Vec2* vector;
@@ -84,6 +91,10 @@ void model_linear2d_para_to_Vector2(const linear2d_para* para,Vec2* vec);
 Array2d* Array2d_init(Array2d* vec,const Vec2 shape);
 
 void getmaxmin_LVector2(LVector2 data, Vec2 *xr,Vec2 *yr);
+double get_max_Array(Array arr);
+double get_min_Array(Array arr);
+void qsort_Array(Array arr, bool reverse);
+
 void get_data_1d_feature(const double* data,unsigned long len,data_1d_feature* df);
 
 double fn_mse_vec(const LVector2 data);
@@ -95,10 +106,10 @@ size_t pred_2d_linear_arr(const linear_2d_model model,const Array xdata,Array yd
 size_t pred_2d_linear_vec(const linear_2d_model model,LVector2 vecl);
 
 void calc_2d_linear_least_squares(linear_2d_model* model,const LVector2 data,const bool need_evaluate);
-void calc_2d_linear_grad_drop_iterable(linear_2d_model *model, const LVector2 data, const double learn_rate, const bool needevaluate);
+
 #ifdef DATA_IO
 
-int print_LVector2(LVector2* lvec2,int prec);
+int print_LVector2(LVector2* lVector2,int prec);
 int print_LVector3(LVector3* lvec3,int prec);
 int save_vec_to_file(const void* lvec,FILE* file,const int dimension);
 

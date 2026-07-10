@@ -1,3 +1,4 @@
+#include <float.h>
 #include <math.h>
 #include <stddef.h>
 #include <stdlib.h>
@@ -71,14 +72,59 @@ unsigned long get_deciminal_length(long long num) {
     return len;
 }
 
+double get_max_Array(Array arr) {
+    double max = DBL_MIN;
+    for (size_t i=0;i<arr.len;i++) {
+        if (arr.array[i] > max) {
+            max = arr.array[i];
+        }
+    }
+    return max;
+}
+
+double get_min_Array(Array arr) {
+    double min = DBL_MAX;
+    for (size_t i=0;i<arr.len;i++) {
+        if (arr.array[i] < min) {
+            min = arr.array[i];
+        }
+    }
+    return min;
+}
+
+int _qsort_array_cmp(const void* a, const void* b) {
+    // a>b -> 1
+    // a<b -> -1
+    // a==b -> 0
+    double ba = *(double*)a;
+    double bb = *(double*)b;
+    return (ba>bb) - (ba<bb); //(a>b) || -(a<b); // || 0;
+}
+
+int _qsort_array_cmp_rev(const void* a, const void* b) {
+    // a>b -> -1
+    // a<b -> 1
+    // a==b -> 0
+    double ba = *(double*)a;
+    double bb = *(double*)b;
+    return (ba<bb) - (ba>bb); //-(a>b) || (a<b); // || 0;
+}
+void qsort_Array(Array arr, bool reverse) {//defaultly sort it as max,...,min
+    if (reverse) {
+        qsort(arr.array, arr.len, sizeof(double), _qsort_array_cmp_rev);
+    } else {
+        qsort(arr.array, arr.len, sizeof(double), _qsort_array_cmp);
+    }
+}
+
 // end of basic maths helper function
 
 // data structure file I/O helper functions
 #ifdef DATA_IO
 
-int print_LVector2(LVector2* lvec2,int prec) {
+int print_LVector2(LVector2* lVector2,int prec) {
 
-    unsigned long index_maxlen = get_deciminal_length(lvec2->len);
+    unsigned long index_maxlen = get_deciminal_length(lVector2->len);
 
     char fmtstr[32];
     sprintf(fmtstr,"%%%lu.d  %%%d.%dlf, %%%d.%dlf\n", index_maxlen, 12, prec, 12, prec);
@@ -86,10 +132,10 @@ int print_LVector2(LVector2* lvec2,int prec) {
     char titleline[32];
     sprintf(titleline, "%%%lus| %%12s| %%12s\n",index_maxlen);
     printf(titleline,"i","X","Y");
-    for (size_t i=0;i<lvec2->len;i++) {
-        printf(fmtstr, i, lvec2->vector[i].x, lvec2->vector[i].y);
+    for (size_t i=0;i<lVector2->len;i++) {
+        printf(fmtstr, i, lVector2->vector[i].x, lVector2->vector[i].y);
     }
-    return lvec2->len;
+    return lVector2->len;
 }
 
 int print_LVector3(LVector3* lvec3,int prec) {
@@ -332,22 +378,6 @@ void calc_2d_linear_least_squares(linear_2d_model* model,const LVector2 data,con
         model->evaluation.RMSE = sqrt(model->evaluation.mse);
 
     }
-}
-
-void calc_2d_linear_grad_drop_iterable(linear_2d_model *model, const LVector2 data, const double learn_rate, const bool needevaluate) {
-    
-    double dk=0.0, db=0.0;
-    double predvalue = 0.0, err = 0.0;
-    for (size_t i=0;i<data.len;i++) {
-        err = pred_2d_linear(*model, data.vector[i].x) - data.vector[i].y;
-        dk += err * data.vector[i].x;
-        db += err;
-    }
-    // update model.para
-
-    model->para.k -= learn_rate * dk;
-    model->para.b -= learn_rate * db;
-    
 }
 
 void evaluate_linear_2d_model(const linear_2d_model model,LVector2 data,model_evaluation* evaluation) {

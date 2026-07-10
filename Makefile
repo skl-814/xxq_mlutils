@@ -4,7 +4,7 @@ CFLAGS=-O1 -Itinyfiledialogs -Iinclude -I./utils
 LDFLAGS=-L. -Llib 
 LDLIBS= -lraylib -lgdi32 -lwinmm -lComdlg32 -lOle32
 
-all: test a mb mc lrmd
+all: test aknn bknn
 	# pass
 
 asd: asd.c
@@ -19,11 +19,14 @@ a: a.c utils/smath.c utils/smath.h
 mb: mb.c utils/matrix.c utils/matrix.h
 	$(CC) -o mb mb.c $(CFLAGS) utils/matrix.c
 
-mc: mc.c utils/matrix.c utils/matrix.h
-	$(CC) -o mc mc.c $(CFLAGS) utils/matrix.c
-
 lrmd: lrmd.c utils/matrix.c utils/matrix.h
 	$(CC) -o lrmd lrmd.c $(CFLAGS) utils/matrix.c utils/smath.c
+
+aknn: aknn.c utils/smath.c utils/smath.h utils/dataset.c utils/dataset.h utils/plot.c utils/plot.h
+	$(CC) -o aknn aknn.c $(CFLAGS) utils/smath.c utils/dataset.c utils/plot.c $(LDFLAGS) $(LDLIBS)
+
+bknn: bknn.c utils/smath.c utils/smath.h utils/dataset.c utils/dataset.h utils/plot.c utils/plot.h utils/knn.c utils/knn.h
+	$(CC) -o bknn bknn.c $(CFLAGS) utils/smath.c utils/dataset.c utils/plot.c utils/knn.c $(LDFLAGS) $(LDLIBS)
 
 lr: libtinyfiledialogs a.c
 	$(CC) -o lr a.c $(CFLAGS) $(LDFLAGS) $(LDLIBS) -ltinyfiledialogs
@@ -35,4 +38,4 @@ libtinyfiledialogs: tinyfiledialogs/tinyfiledialogs.c
 clean:
 	rm *.exe
 	rm *.a
-  rm *.o
+	rm *.o

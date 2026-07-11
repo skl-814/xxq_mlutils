@@ -1,6 +1,5 @@
 #include "raylib.h"
 #include "smath.h"
-#include <float.h>
 #include <stdio.h>
 // #include "matrix.h"
 #include "plot.h"
@@ -397,11 +396,6 @@ void PlotScatter_with_color(const LVector2 data, const iVec2 pos, const iVec2 si
     if (fabs(xmax-xmin)< 1e-6) xmax = xmin + 1.0;
     if (fabs(ymax-ymin)< 1e-6) ymax = ymin + 1.0;
 
-
-
-
-
-
     double xzoom = rwidth / (xmax - xmin);
     double yzoom = rheight / (ymax - ymin);
     Vec2 point;
@@ -414,6 +408,133 @@ void PlotScatter_with_color(const LVector2 data, const iVec2 pos, const iVec2 si
         DrawCircle(ox+ point.x, oy+rheight- point.y, pointconf.size, point_color);
     }
 }
+
+void PlotScatter_with_2d_linear_model_pred(const linear_2d_model model, const LVector2 data, const iVec2 pos, const iVec2 size, const char* title, const char* xtitle, const char* ytitle, Uiconfig uiconf) {
+    
+    int width = size.x, height = size.y;
+    int ox = pos.x, oy = pos.y;
+    int rwidth = width;
+    int rheight = height;
+    // config
+    
+    Color title_color = BLACK;
+    Color xtitle_color = BLACK;
+    Color ytitle_color = BLACK;
+    Color point_color = BLUE;
+    Color num_color = RED;
+    Color model_pred_line_color = GREEN;
+
+    float numfontsize = 20.0;
+
+    // draw title
+    if (uiconf.font.glyphs==NULL) { // no font specified,using default font
+        uiconf.font = GetFontDefault();
+    }
+    Vector2 textsize;
+    textsize = MeasureTextEx(uiconf.font, title, 20, 1.0);
+    int posx = (int)(width-textsize.x) / 2;
+    DrawTextEx(uiconf.font, title, (Vector2){pos.x + posx, pos.y}, 20, 1.0, title_color);
+    
+    oy += textsize.y;
+
+    // prepare to transfer the data points. (get range of data) and for drawing the corner (ymin / xmin), and the xmax,ymax of axis
+    Vec2 xr,yr;
+    getmaxmin_LVector2(data, &xr, &yr);
+
+    double xmin = xr.x, xmax = xr.y;
+    double ymin = yr.x, ymax = yr.y;
+
+    // char xminstr[8], yminstr[8];
+    // sprintf(xminstr, "%.2lf",xmin);
+    // sprintf(yminstr, "%.2lf",ymin);
+    Vector2 numstr_txtsize;
+
+    // draw the corner (ymin / xmin)
+    char xmaxstr[8], ymaxstr[8];        
+    sprintf(xmaxstr, "%.2lf",xmax);
+
+    sprintf(ymaxstr, "%.2lf",ymax);
+    char corner_numstr[16];
+    sprintf(corner_numstr, "%.2lf / %.2lf", ymin, xmin);
+
+    textsize = MeasureTextEx(uiconf.font, corner_numstr, numfontsize, 1.0);
+    DrawTextEx(uiconf.font, corner_numstr, (Vector2){ox, oy+rheight+textsize.y}, numfontsize, 1.0, num_color);
+    ox += textsize.x;
+
+
+    // draw ymax value    
+    numstr_txtsize = MeasureTextEx(uiconf.font, ymaxstr, 20, 1.0);
+    DrawTextEx(uiconf.font, ymaxstr, (Vector2){pos.x, oy+textsize.y+2}, numfontsize, 1.0, num_color); // using `oy+textsize.y+2` instead of `oy+textsize.y` for prettier
+    rwidth -= maxlf(textsize.x, numstr_txtsize.x); // compare the width of corner ymin/xmin with ymax
+    
+    // draw y title
+    textsize = MeasureTextEx(uiconf.font, ytitle, 20, 1.0);
+    DrawTextEx(uiconf.font, ytitle, (Vector2){pos.x, oy}, 20, 1.0, ytitle_color);
+
+    oy += textsize.y;
+     
+    // draw x title
+    textsize = MeasureTextEx(uiconf.font, xtitle, 20, 1.0);
+    DrawTextEx(uiconf.font, xtitle, (Vector2){pos.x+width - textsize.x, pos.y+rheight + textsize.y}, 20, 1.0, xtitle_color);
+
+    rwidth -= textsize.x;
+
+    // draw xmax
+    numstr_txtsize = MeasureTextEx(uiconf.font, xmaxstr, 20, 1.0);
+    DrawTextEx(uiconf.font, xmaxstr, (Vector2){(pos.x+width - textsize.x) - numstr_txtsize.x-10, pos.y+rheight + textsize.y}, numfontsize, 1.0, num_color);
+
+    rheight -= maxlf(textsize.y, numstr_txtsize.y);
+
+    // fill the area of points
+    if (uiconf.bg_color.a==0&&uiconf.bg_color.b==0&&uiconf.bg_color.g==0&uiconf.bg_color.r==0) { // seems that the bg_color not given
+        uiconf.bg_color = RAYWHITE;
+    }
+    DrawRectangle(ox, oy, rwidth, rheight, uiconf.bg_color);
+
+    // draw X-axis line
+    DrawLine(ox ,oy+rheight, ox+rwidth, oy+rheight, BLACK);
+    // draw Y-axis line
+    DrawLine(ox, oy, ox, oy+rheight, BLACK);
+    Vec2 margin = {5, 5};
+
+    // draw lines to divide margin
+    
+    for (int i=0;i<margin.y;i++) {
+        DrawLine(ox, (int)(oy+ i *rheight/margin.y), ox+rwidth, (int)(oy+ i *rheight/margin.y), LIGHTGRAY);
+    }
+    // draw rows to divide margin
+    for (int i=1;i<margin.x+1;i++) {
+        DrawLine((int)(ox+ i *rwidth/margin.x), oy, (int)(ox+ i *rwidth/margin.x), oy+rheight, LIGHTGRAY);
+    }
+    
+    // draw data points
+    double xzoom = rwidth / (xmax - xmin);
+    double yzoom = rheight / (ymax - ymin);
+    Vec2 point;
+    for (size_t i=0;i<data.len;i++) {
+        point = data.vector[i];
+        point.x -= xmin;
+        point.x *= xzoom;
+        point.y -= ymin;
+        point.y *= yzoom;
+        DrawCircle(ox+ point.x, oy+rheight- point.y, 2, point_color);
+    }
+
+    // draw model predicted line
+    double x1 = xmin;
+    double y1 = model.para.k * x1 + model.para.b;
+    double x2 = xmax;
+    double y2 = model.para.k * x2 + model.para.b;
+
+    int px1 = ox + (int)((x1 - xmin) * xzoom);
+    int py1 = oy + rheight - (int)((y1 - ymin) * yzoom);
+    int px2 = ox + (int)((x2 - xmin) * xzoom);
+    int py2 = oy + rheight - (int)((y2 - ymin) * yzoom);
+
+    DrawLine(px1, py1, px2, py2, model_pred_line_color);
+}
+
+
 
 
 /*

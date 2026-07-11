@@ -55,9 +55,7 @@ dkms.conf
 # other
 lib/
 include/
-./*/*/lib/
 lib/
-./*/*/include/
 tinyfiledialogs/
 .vscode/
 

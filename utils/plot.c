@@ -228,6 +228,7 @@ Rectangle PlotScatter(const LVector2 data, const iVec2 pos, const iVec2 size, co
     }
     
     // draw data points
+    // draw data points
     if (fabs(xmax-xmin)< 1e-6) xmax = xmin + 1.0;
     if (fabs(ymax-ymin)< 1e-6) ymax = ymin + 1.0;
 
@@ -474,3 +475,29 @@ void DrawMainPlot(LVector2 data,linear_2d_model model)
 	DrawText("Data & Regression Line", ox, oy - 25, 16, BLACK);
 }
 */
+
+void calc_plot_fit_pred_line(const iVec2 pos, const iVec2 size, const Vec2 xyrange[2], iVec2 endpoints[2]) {
+    
+    double ox = pos.x, oy = pos.y;
+    double width = size.x, height = size.y;
+
+    Vec2 ep1, ep2;
+
+    ep1.x = xyrange[0].x;
+    ep1.y = xyrange[0].y;
+
+    ep2.x = xyrange[1].x;
+    ep2.y = xyrange[1].y;
+
+    iVec2 epa, epb;
+
+    epa.x = width / (ep2.x - ep1.x) * ep1.x + ox;
+    epa.y = height - height / (ep2.y - ep1.y) * ep1.y + oy;
+
+    epb.x = width / (ep2.x - ep1.x) * ep2.x + ox;
+    epb.y = height - height / (ep2.y - ep1.y) * ep2.y + oy;
+
+    endpoints[0] = epa;
+    endpoints[1] = epb;
+
+}

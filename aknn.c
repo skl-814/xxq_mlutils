@@ -56,7 +56,7 @@ int main() {
     }
     // load data
 
-    readcsv_2d("student_dataset_10000_rows.csv", &data);
+    readcsv_2d("assert/student_dataset_10000_rows.csv", &data);
     // readcsv_2d("a.csv", &data);
     // printf("show the loaded data?(Y/n)");
     // char chr;

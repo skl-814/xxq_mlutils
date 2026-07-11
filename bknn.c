@@ -176,7 +176,7 @@ int main() {
     // load data
 
     //readcsv_2d("iris.csv", &data);
-    readcsv_knndataset("iris.csv", &dataset);
+    readcsv_knndataset("assert/iris.csv", &dataset);
     // readcsv_2d("a.csv", &data);
     // printf("show the loaded data?(Y/n)");
     // char chr;

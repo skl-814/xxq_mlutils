@@ -18,6 +18,18 @@ typedef struct {
 
 }  LRpoint2d;
 
+typedef struct {
+    size_t len;
+    iLabels labels;
+} species;
+
+typedef struct {
+    size_t len;
+    Labels labels;
+    PointNd_ilabeled *data;
+
+} knndataset;
+
 double euclidean_distanceVec2(Vec2 pa, Vec2 pb);
 double manhattan_distanceVec2(Vec2 pa, Vec2 pb);
 double chebyshev_distanceVec2(Vec2 pa, Vec2 pb);
@@ -28,7 +40,7 @@ double chebyshev_distanceVecN(VecN veca, VecN vecb);
 
 double Lp_distanceVecN_maths(VecN veca, VecN vecb, double p);
 
-// this num is defined to decide theather is going to calc chebyshev distance
+// this num is defined to decide wtheather it's going to calc chebyshev distance
 #define CHEBYSHEV_BIG_P 1000000000
 double Lp_distanceVecN(VecN veca, VecN vecb, double p);
 

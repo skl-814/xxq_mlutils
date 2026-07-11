@@ -9,9 +9,15 @@ typedef struct {
 } str;
 
 typedef struct {
-    str *names;
-    // size_t 
+    str name;
+    int index;
+
 } Label;
+
+typedef struct {
+    size_t types;
+    Label* label;
+} Labels;
 
 typedef struct {
     MatrixNN* data;
@@ -20,6 +26,16 @@ typedef struct {
 } dataset;
 
 typedef Vec2 Point2d;
+
+typedef struct {
+    size_t dimension;
+    double* corrod;
+} PointNd;
+
+typedef struct {
+    PointNd point;
+    int ilabel;
+} PointNd_ilabeled;
 
 typedef struct {
     size_t len;

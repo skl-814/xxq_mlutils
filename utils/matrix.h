@@ -1,35 +1,54 @@
 #pragma once
 
-#include <stdlib.h>
-#include <stdio.h>
-#include <stddef.h> // provide size_t
+#include "smath.h"
+#include <stddef.h>
 
+#define MSHAPE
+// avoid repeat define Mshape
 typedef struct {
     size_t lines,rows;
 } Mshape;
 
 typedef struct {
-    double
-    a11,a12,
-    a21,a22;
-
-} Matrixlf2;
+    size_t line,row;
+} Mposition;
 
 typedef struct {
-    double** matrix;
+    double* data;
     Mshape shape;
-} MatrixNN; // similiar to Array2d of smath.h
+} vMatrix;
 
-// helper functions
-size_t get_integer_length(long long num);
-void print_Matrixlf2(Matrixlf2 m);
-void print_MatrixNN(const MatrixNN matrix,int prec);
+typedef VecN vVecN;
 
-// init functions
-MatrixNN* init_MatrixNN(MatrixNN* mptr,const Mshape shape,const double fillwith);
+/*
+   row0,roq1,row2,row3
+line0 0,   0,   0,   0, ...
+line1 0,   0,   0,   0, ...
+...
 
+*/
 
-// Matrix claculate
+vMatrix* vMatrix_init(vMatrix* m, Mshape shape);
+void vMatrix_free(vMatrix* m);
 
-// for Matrixlf2
-void mul_Matrixlf2(const Matrixlf2 ma,const Matrixlf2 mb,Matrixlf2* mrt);
+double* vMatrix_set(vMatrix m, const Mposition pos, const double value);
+
+double vMatrix_get(const vMatrix m, const Mposition pos);
+
+double* vMatrix_getline_arr(const vMatrix m, size_t line);
+vVecN vMatrix_getline(const vMatrix m, size_t line);
+
+double* vMatrix_getrow_arr(const vMatrix m, size_t row);
+VecN vMatrix_getrow(const vMatrix m, size_t row);
+
+size_t vMatrix_line_from_arr(vMatrix matrix, const double* arr, size_t line);
+size_t vMatrix_line_from_VecN(vMatrix matrix, const VecN vec, size_t line);
+
+size_t vMatrix_row_from_arr(vMatrix matrix, const double* arr, size_t row);
+size_t vMatrix_row_from_VecN(vMatrix matrix, const VecN vec, size_t row);
+
+// helper func
+VecN vVecN_to_VecN(VecN dst, const vVecN src);
+size_t vMatrix_to_LVector2(const vMatrix m, LVector2 lvec);
+
+void print_vMatrix(const vMatrix matrix,int prec);

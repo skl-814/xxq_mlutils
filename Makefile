@@ -3,56 +3,124 @@ CXX=clang++
 AR=ar
 CFLAGS=-O1 -I./tinyfiledialogs -I./include -I./utils
 LDFLAGS=-L. -Llib 
-LDLIBS= -lraylib -lgdi32 -lwinmm -lComdlg32 -lOle32
+LDLIBS= -lraylib -lgdi32 -lwinmm -lComdlg32 -lOle32 -lm
 
-.PHONY: lr mtest knn
+.PHONY: lr mtest knn mystd clean
 
-all: lr mtest knn    
+all: lr mtest knn day1_main mystd
+	@echo
+	@echo "build all"
 
-	# pass
+
 
 lr: a lrmd lr_test teacher_LR
+	@echo
 	@echo "build test code for lr"
 
-mtest: mb mc
-	@echo "build test code for matrix maths"
-
-knn: aknn bknn
-	@echo "build test code for knn"
-
-asd: asd.c
-	$(CC) -o asd asd.c $(CFLAGS) $(LDFLAGS) $(LDLIBS)
-
-aknn: aknn.c utils/smath.c utils/smath.h utils/dataset.c utils/dataset.h utils/plot.c utils/plot.h 
-	$(CC) -o aknn aknn.c $(CFLAGS) utils/smath.c utils/dataset.c utils/plot.c $(LDFLAGS) $(LDLIBS)
-
-bknn: aknn.c utils/smath.c utils/smath.h utils/dataset.c utils/dataset.h utils/plot.c utils/plot.h utils/knn.c utils/knn.h utils/geometry.c utils/geometry.h utils/util.c utils/util.h
-	$(CC) -o bknn bknn.c $(CFLAGS) utils/smath.c utils/dataset.c utils/plot.c utils/knn.c utils/geometry.c utils/util.c $(LDFLAGS) $(LDLIBS)
-
-lr_test: lr_test.c utils/smath.c utils/smath.h utils/dataset.c utils/dataset.h utils/plot.c utils/plot.h
-	$(CC) -o lr_test lr_test.c $(CFLAGS) utils/smath.c utils/dataset.c utils/plot.c $(LDFLAGS) $(LDLIBS)
-
 a: a.c utils/smath.c utils/smath.h
-	$(CC) -o a a.c $(CFLAGS) utils/smath.c
-
-mb: mb.c utils/matrix.c utils/matrix.h
-	$(CC) -o mb mb.c $(CFLAGS) utils/matrix.c
-
-mc: mc.c utils/matrix.c utils/matrix.h
-	$(CC) -o mc mc.c $(CFLAGS) utils/matrix.c
+	$(CC) -o a a.c $(CFLAGS) utils/smath.c $(LDFLAGS) $(LDLIBS)
 
 lrmd: lrmd.c utils/matrix.c utils/matrix.h
-	$(CC) -o lrmd lrmd.c $(CFLAGS) utils/matrix.c utils/smath.c
+	$(CC) -o lrmd lrmd.c $(CFLAGS) utils/smath.c $(LDFLAGS) $(LDLIBS)
+
+lr_test: lr_test.c utils/smath.c utils/smath.h utils/dataset.c utils/dataset.h utils/plot.c utils/plot.h
+	$(CC) -o lr_test lr_test.c $(CFLAGS) utils/smath.c utils/dataset.c utils/matrix.c utils/plot.c $(LDFLAGS) $(LDLIBS)
 
 teacher_LR: libtinyfiledialogs LR.cpp
 	$(CXX) -o LR LR.cpp $(CFLAGS) $(LDFLAGS) -ltinyfiledialogs $(LDLIBS)
+
+lr_clean:
+	rm a.exe
+	rm lrmd.exe
+	rm lr_test.exe
+	rm LR.exe
+
+
+
+games: day1_main
+	@echo
+	@echo "build for day1's small game"
+
+day1_main: day1_main.c
+	$(CC) -o day1_main day1_main.c $(CFLAGS) $(LDFLAGS) $(LDLIBS)
+
+games_clean:
+	rm day1_main.exe
+
+
+
+asd: asd.c
+	$(CC) -o asd asd.c $(CFLAGS) $(LDFLAGS) $(LDLIBS) 
+
+asd_clean:
+	rm asd.exe
+
+knn: aknn bknn cknn
+	@echo
+	@echo "build test code for knn"
+
+aknn: aknn.c utils/smath.c utils/smath.h utils/dataset.c utils/dataset.h utils/plot.c utils/plot.h 
+	$(CC) -o aknn aknn.c $(CFLAGS) utils/smath.c utils/dataset.c utils/plot.c utils/matrix.c $(LDFLAGS) $(LDLIBS)
+
+bknn: bknn.c utils/smath.c utils/smath.h utils/dataset.c utils/dataset.h utils/plot.c utils/plot.h utils/knn.c utils/knn.h utils/geometry.c utils/geometry.h utils/util.c utils/util.h
+	$(CC) -o bknn bknn.c $(CFLAGS) utils/smath.c utils/dataset.c utils/plot.c utils/matrix.c utils/knn.c utils/geometry.c utils/util.c $(LDFLAGS) $(LDLIBS)
+
+cknn: cknn.c utils/smath.c utils/smath.h utils/dataset.c utils/dataset.h utils/plot.c utils/plot.h utils/matrix.c utils/matrix.h
+	$(CC) -o cknn cknn.c $(CFLAGS) utils/smath.c utils/dataset.c utils/plot.c utils/matrix.c $(LDFLAGS) $(LDLIBS)
+
+knn_clean:
+	rm aknn.exe
+	rm bknn.exe
+	rm cknn.exe
+
+
+
+mtest: mb mc
+	@echo
+	@echo "build test code for matrix maths"
+
+mb: matrix/test/mb.c matrix/matrix.c matrix/matrix.h
+	$(CC) -o matrix/test/mb matrix/test/mb.c $(CFLAGS) matrix/matrix.c $(LDFLAGS) $(LDLIBS)
+
+mc: matrix/test/mc.c matrix/matrix.c matrix/matrix.h
+	$(CC) -o matrix/test/mc matrix/test/mc.c $(CFLAGS) matrix/matrix.c $(LDFLAGS) $(LDLIBS)
+
+mtest_clean:
+	rm matrix/test/mb.exe
+	rm matrix/test/mc.exe
+
+# 	rm matrix/*.a
+# 	rm matrix/*.o
+# 	rm matrix/test/*.o
+# 	rm matrix/test/*.a
 
 
 libtinyfiledialogs: tinyfiledialogs/tinyfiledialogs.c
 	$(CC) -c tinyfiledialogs/tinyfiledialogs.c $(CFLAGS) -o libtinyfiledialogs.o
 	$(AR) rcs libtinyfiledialogs.a libtinyfiledialogs.o
 
-clean:
-	rm *.exe
-	rm *.a
-	rm *.o
+libtinyfiledialogs_clean:
+	rm libtinyfiledialogs.a
+	rm libtinyfiledialogs.o
+
+
+mystd: myprintf
+	@echo "build mystd"
+
+myprintf: mystd/mprintf.c
+	$(CC) -o mystd/mprintf mystd/mprintf.c $(CFLAGS)
+
+mystd_clean:
+	rm mystd/mprintf.exe
+
+# 	rm mystd/*.a
+# 	rm mystd/*.o
+
+
+
+clean: lr_clean games_clean knn_clean mtest_clean mystd_clean
+	@echo
+	@echo "clean built binaries"
+# 	rm *.exe
+# 	rm *.a
+# 	rm *.o

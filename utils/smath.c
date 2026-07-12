@@ -119,7 +119,7 @@ void qsort_Array(Array arr, bool reverse) {//defaultly sort it as max,...,min
 
 // end of basic maths helper function
 
-// data structure file I/O helper functions
+// data structure I/O helper functions
 #ifdef DATA_IO
 
 int print_LVector2(LVector2* lVector2,int prec) {
@@ -189,6 +189,35 @@ int save_vec_to_file(const void* lvec,FILE* file,const int dimension) {
 
 #endif
 // end of I/O helpere functions
+
+// vector maths operation func
+
+Vec2 Vec2_add(const Vec2 veca, const Vec2 vecb) {
+    return (Vec2) {
+        veca.x+vecb.x,
+        veca.y+vecb.y
+    };
+
+}
+
+double Vec2_dot(const Vec2 veca, const Vec2 vecb) {
+    return veca.x*vecb.x + veca.y*vecb.y;
+}
+
+Vec3 Vec3_add(const Vec3 veca, const Vec3 vecb) {
+    return (Vec3) {
+        veca.x+vecb.x,
+        veca.y+vecb.y,
+        veca.z+vecb.z
+    };
+
+}
+
+double Vec3_dot(const Vec3 veca, const Vec3 vecb) {
+    return veca.x*vecb.x + veca.y*vecb.y +veca.z*vecb.z;
+}
+
+// end of vector maths operation func
 
 // simple statistics functions
 

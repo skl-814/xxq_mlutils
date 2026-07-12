@@ -118,7 +118,7 @@ size_t readcsv_knndataset(const char* filename,knndataset* databuf) {
 //     }
 
 size_t strlen(const char* string) {
-    char* ptr = string;
+    const char* ptr = string;
     while (*ptr++) ;
 
     return ptr-string;
@@ -132,7 +132,7 @@ Label iLabel_to_label(const int ilab, const iLabels ilabs, const Labels labels) 
     strptr = "NULL Label";
 
     str label_str = {strptr,itmp};
-    Label nulllabel =  (Label) {label_str, -1};
+    Label nulllabel =  (Label) label_str;
 
     if (labels.types!=ilabs.len) {
         printf("Debug: incompatible 'labels' and 'ilabs': labels.types= %zu, ilabs.len= %zu",
@@ -211,7 +211,7 @@ int main() {
     };
 
     for (int i=0;i<3;i++) {
-        labels.label[i] = (Label) {label_names[i], i};
+        labels.label[i] = (Label) label_names[i];
     }
     
 
@@ -281,7 +281,7 @@ int main() {
 
         char msg[256];
         Label lab = iLabel_to_label(ilab, rt.label_info.ilabels, labels);
-        sprintf(msg, "KNN classified as %s, label_index=%d", lab.name.string, ilab);
+        sprintf(msg, "KNN classified as %s, label_index=%d", lab.string, ilab);
 
         // show on screen
         int msgtxt_width = MeasureText(msg, 20);

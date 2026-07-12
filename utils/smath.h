@@ -36,19 +36,19 @@ typedef struct {
 
 typedef struct {
     Vec2* vector;
-    unsigned long len;
+    size_t len;
 
 } LVector2;
 
 typedef struct {
     Vec3* vector;
-    unsigned long len;
+    size_t len;
 
 } LVector3;
 
 typedef struct {
     double* array;
-    unsigned long len;
+    size_t len;
 
 } Array;
 
@@ -96,6 +96,13 @@ double get_min_Array(Array arr);
 void qsort_Array(Array arr, bool reverse);
 
 void get_data_1d_feature(const double* data,unsigned long len,data_1d_feature* df);
+
+// calc for vector
+Vec2 Vec2_add(const Vec2 veca, const Vec2 vecb);
+double Vec2_dot(const Vec2 veca, const Vec2 vecb);
+Vec3 Vec3_add(const Vec3 veca, const Vec3 vecb);
+double Vec3_dot(const Vec3 veca, const Vec3 vecb);
+
 
 double fn_mse_vec(const LVector2 data);
 double fn_mse_model_with_data(const linear_2d_model model,const LVector2 data);

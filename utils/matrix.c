@@ -1,70 +1,155 @@
-#include "matrix.h"
-
-#include <stdio.h>
 #include <stdlib.h>
+#include <stdio.h>
 #include <string.h>
+#include "matrix.h"
+#include "smath.h"
 
-size_t get_integer_length(long long num) {
-    size_t len = 0;
-    do {
-        len++;
-        num /= 10;
-    } while(num>0);
+// return the init Matrix's ptr. if failed,return NULL.
+vMatrix* vMatrix_init(vMatrix* m, Mshape shape) {
+    m->shape = shape;
+    m->data = (double*) calloc(shape.lines*shape.rows, sizeof(double));
+    if (m->data==NULL) {
+        printf("Debug: cannot calloc memory for init the Matrix\n");
+        return NULL;
+    }
+    return m;
+}
 
+void vMatrix_free(vMatrix* m) {
+    free(m->data);
+    m->shape = (Mshape) {0, 0};
+}
+
+// return the ptr of the element that is set. return NULL if failed
+double* vMatrix_set(vMatrix m, const Mposition pos, const double value) {
+    if (pos.line<m.shape.lines&&pos.row<m.shape.rows) {
+        m.data[m.shape.rows*pos.line + pos.row] = value;
+        return &m.data[m.shape.rows*pos.line + pos.row];
+    }
+    return NULL;
+}
+// if failed, return 0 as default
+double vMatrix_get(const vMatrix m, const Mposition pos) {
+    if (pos.line<m.shape.lines&&pos.row<m.shape.rows) {
+        return m.data[m.shape.rows*pos.line + pos.row];
+    }
+    printf("Debug: acquired position of value is out of range; (line=%zu, row=%zu)", pos.line, pos.row);
+    return 0;
+}
+
+double* vMatrix_getline_arr(const vMatrix m, size_t line) {
+    if (line<m.shape.lines) {
+        return m.data + m.shape.lines*line;
+    }
+    printf("Debug: the acquired line=%zu is out of range\n", line);
+
+    return NULL;
+}
+
+// return a view of a line, avoid deep copy
+vVecN vMatrix_getline(const vMatrix m, size_t line) {
+    if (line<m.shape.lines) {
+        return (vVecN) {
+            m.shape.rows,
+            m.data + m.shape.lines*line,
+        };
+            //m.data + m.shape.lines*line
+
+    }
+    printf("Debug: the acquired line=%zu is out of range\n", line);
+
+    return (VecN) {
+        0,
+        NULL
+    };
+}
+
+double* vMatrix_getrow_arr(const vMatrix m, size_t row) {
+    if (row<m.shape.rows) {
+        double* arr = (double*) calloc(m.shape.lines, sizeof(double));
+        if (arr==NULL) {
+            printf("Debug: cannot calloc memory to store the acquired row\n");
+            return NULL;
+        }
+        for (size_t i=0;i<m.shape.lines;i++) {
+            arr[i] = m.data[m.shape.rows*i + i];
+        }
+        return arr;
+    }
+    printf("Debug: the acquired row=%zu is out of range\n", row);
+    return NULL;
+}
+
+// return a VecN of a line, but deep copy
+// note: use vMatrix_get() instead as it cannot create a view of a row of matrix,it copys data to a new mem
+VecN vMatrix_getrow(const vMatrix m, size_t row) {
+    if (row<m.shape.rows) {
+        double* arr = (double*) calloc(m.shape.lines, sizeof(double));
+        if (arr==NULL) {
+            printf("Debug: cannot calloc memory to store the acquired row\n");
+            return (VecN) {
+                0,
+                NULL
+            };
+        }
+        for (size_t i=0;i<m.shape.lines;i++) {
+            arr[i] = m.data[m.shape.rows*i + i];
+        }
+        return (VecN) {
+            m.shape.lines,
+            arr
+        };
+    }
+    printf("Debug: the acquired row=%zu is out of range\n", row);
+    return (VecN) {
+        0,
+        NULL
+    };
+}
+
+// note: you should use vMatrix_init() to allocate mem for matrix first, then you can ues it to fill a line fo the matrix
+// this function use memcpy
+// return the number of elements that were filled (matrix.shape.rows)
+size_t vMatrix_line_from_arr(vMatrix matrix, const double* arr, size_t line) {
+    double* dst = matrix.data+matrix.shape.rows*line;
+    memcpy(dst, arr, matrix.shape.rows* sizeof(double));
+    return matrix.shape.rows;
+}
+
+// note: you should use vMatrix_init() to allocate mem for matrix first, then you can ues it to fill a line fo the matrix
+// this function use memcpy
+// return the number of elements that were filled (min of matrix.shape.rows and vec.dimension)
+size_t vMatrix_line_from_VecN(vMatrix matrix, const VecN vec, size_t line) {
+    double* dst = matrix.data+matrix.shape.rows*line;
+    // get the min len
+    size_t len = matrix.shape.rows<vec.dimension ? matrix.shape.rows:vec.dimension;
+    memcpy(dst, vec.vector, len* sizeof(double));
     return len;
 }
 
-void print_Matrixlf2(Matrixlf2 m) {
-    printf("%lf,%lf\n%lf,%lf\n", m.a11, m.a12, m.a21, m.a22);
 
+// note: you should use vMatrix_init() to allocate mem for matrix first, then you can ues it to fill a line fo the matrix
+// return the number of elements that were filled (should be matrix.shape.lines)
+size_t vMatrix_row_from_arr(vMatrix matrix, const double* arr, size_t row) {
+    size_t i=0;
+    for (i=0;i<matrix.shape.lines;i++) {
+        matrix.data[matrix.shape.rows*i + row] = arr[i];
+    }
+    return i;
 }
 
-void mul_Matrixlf2(const Matrixlf2 ma,const Matrixlf2 mb,Matrixlf2* mrt) {
-    // Matrixlf2 mc;
-    mrt->a11 = ma.a11*mb.a11 + ma.a12*mb.a21;
-    mrt->a12 = ma.a11*mb.a12 + ma.a12*mb.a22;
-    mrt->a21 = ma.a21*mb.a11 + ma.a22*mb.a21;
-    mrt->a22 = ma.a21*mb.a12 + ma.a22*mb.a22;
-    // for (int i=0;i<2;i++) {
-    //     for (int j=0;j<2;j++) {
-    //         //mc.
-    //     }
-    // }
+// note: you should use vMatrix_init() to allocate mem for matrix first, then you can ues it to fill a line fo the matrix
+// return the number of elements that were filled (min ofmatrix.shape.lines and vec.dimension)
+size_t vMatrix_row_from_VecN(vMatrix matrix, const VecN vec, size_t row) {
+    size_t len = matrix.shape.lines<vec.dimension ? matrix.shape.lines : vec.dimension;
+    for (size_t i=0;i<len;i++) {
+        matrix.data[matrix.shape.rows*i + row] = vec.vector[i];
+    }
+    return len;
 }
 
-
-// init the MatrixNN anf fill the MatrixNN with the valude of" fillwith".
-// return NULL when the malloc failed
-MatrixNN* init_MatrixNN(MatrixNN* mptr,const Mshape shape,const double fillwith) {
-    if (mptr == NULL) {
-        return NULL; // malloc failed
-    }
-
-    mptr->shape = shape;
-    mptr->matrix = (double**)calloc(shape.lines, sizeof(double*));
-    if (mptr->matrix == NULL) {
-        return NULL;
-    }
-
-    for (size_t i=0;i<shape.lines;i++) {
-        mptr->matrix[i] = (double*)calloc(shape.rows, sizeof(double));
-        if (mptr->matrix[i] == NULL) {
-            for (size_t j=0;j<i;j++) {
-                free(mptr->matrix[j]);
-            }
-            free(mptr->matrix);
-            mptr->matrix = NULL;
-            return NULL;
-        }
-        for (size_t j=0;j<shape.rows;j++) {
-            mptr->matrix[i][j] = fillwith; // fill the new MatrixNN with the valude of "fillwith"
-        }
-    }
-    return mptr;
-}
-
-void print_MatrixNN(const MatrixNN matrix,int prec) {
-    if (matrix.matrix == NULL) {
+void print_vMatrix(const vMatrix matrix,int prec) {
+    if (matrix.data == NULL) {
         puts("(null matrix)");
         return;
     }
@@ -82,8 +167,36 @@ void print_MatrixNN(const MatrixNN matrix,int prec) {
     for (size_t i=0;i<lines;i++) {
         printf("%2zu |", i);
         for (size_t j=0;j<rows;j++) {
-            printf(" %.*f", prec, matrix.matrix[i][j]);
+            printf(" %.*f", prec, matrix.data[matrix.shape.rows*i + j]);
         }
         putchar('\n');
+    }
+}
+
+// deep copy form a view to a VecN, support modify tha don't influence the source matrix
+VecN vVecN_to_VecN(VecN dst, const vVecN src) {
+    dst.dimension = src.dimension;
+    if (dst.vector==NULL) {// malloc for memory
+        dst.vector = (double*) calloc(dst.dimension, sizeof(double));
+    }
+    memcpy(dst.vector, src.vector, dst.dimension* sizeof(double));
+    return dst;
+}
+
+// this func is designed for linear regression(smath.h) only
+// return how many Vec2 were assigned with value
+size_t vMatrix_to_LVector2(const vMatrix m, LVector2 lvec) {
+    if (m.shape.lines==2&&lvec.len==m.shape.rows) {
+        size_t i=0;
+        for (i=0;i<m.shape.rows;i++) {
+            // sassign (x, y)
+            lvec.vector[i] = (Vec2) {m.data[m.shape.rows*0 + i], m.data[m.shape.rows*1 + i]};
+        }
+        return i;
+
+    } else {
+        printf("Debug: un-paired shape of vMatrix(shape=(lines=%zu, rows=%zu)) and LVector2 (len=%zu\n", m.shape.lines, m.shape.rows, lvec.len);
+        return 0;
+        
     }
 }

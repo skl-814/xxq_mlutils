@@ -1,5 +1,5 @@
-#include "matrix.h"
-
+#include "../matrix.h"
+#include <stdio.h>
 int main() {
     // printf("create Matrixlf2 ma,mb,mc\n");
 

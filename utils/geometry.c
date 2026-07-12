@@ -27,10 +27,26 @@ double euclidean_distanceVecN(VecN veca, VecN vecb) {
     // if (veca.len != vecb.len) {
     //     len = maxlf(veca.len, vecb.len);
     // }
-    size_t dimension = _max(veca.dimension, vecb.dimension);
+    size_t dimension = _min(veca.dimension, vecb.dimension);
 
     for (size_t i=0;i<dimension;i++) {
         sum += (veca.vector[i] - vecb.vector[i]) * (veca.vector[i] - vecb.vector[i]);
+    }
+    double d = sqrt(sum);
+    return d;
+}
+
+double euclidean_distancePointNd(PointNd pa, PointNd pb) {
+    long double sum = 0.0;
+
+    // size_t len = 0.0;
+    // if (veca.len != vecb.len) {
+    //     len = maxlf(veca.len, vecb.len);
+    // }
+    size_t dimension = _min(pa.dimension, pb.dimension);
+
+    for (size_t i=0;i<dimension;i++) {
+        sum += (pa.corrod[i] - pb.corrod[i]) * (pa.corrod[i] - pb.corrod[i]);
     }
     double d = sqrt(sum);
     return d;
@@ -50,10 +66,25 @@ double manhattan_distanceVecN(VecN veca, VecN vecb) {
     // if (veca.len != vecb.len) {
     //     len = maxlf(veca.len, vecb.len);
     // }
-    size_t dimension = _max(veca.dimension, vecb.dimension);
+    size_t dimension = _min(veca.dimension, vecb.dimension);
 
     for (size_t i=0;i<dimension;i++) {
         sum += fabs(veca.vector[i] - vecb.vector[i]);
+    }
+    return sum;
+}
+
+double manhattan_distancePointNd(PointNd pa, PointNd pb) {
+    double sum = 0.0;
+
+    // size_t len = 0.0;
+    // if (veca.len != vecb.len) {
+    //     len = maxlf(veca.len, vecb.len);
+    // }
+    size_t dimension = _min(pa.dimension, pb.dimension);
+
+    for (size_t i=0;i<dimension;i++) {
+        sum += fabs(pa.corrod[i] - pb.corrod[i]);
     }
     return sum;
 }
@@ -73,10 +104,29 @@ double chebyshev_distanceVecN(VecN veca, VecN vecb) {
     // if (veca.len != vecb.len) {
     //     len = maxlf(veca.len, vecb.len);
     // }
-    size_t dimension = _max(veca.dimension, vecb.dimension);
+    size_t dimension = _min(veca.dimension, vecb.dimension);
 
     for (size_t i=0;i<dimension;i++) {
         deltan = fabs(veca.vector[i] - vecb.vector[i]);
+        if (deltan > d) {
+            d = deltan;
+        }
+    }
+    return d;
+}
+
+double chebyshev_distancePointNd(PointNd pa, PointNd pb) {
+    double d = 0.0;
+    double deltan = 0.0;
+
+    // size_t len = 0.0;
+    // if (veca.len != vecb.len) {
+    //     len = maxlf(veca.len, vecb.len);
+    // }
+    size_t dimension = _min(pa.dimension, pb.dimension);
+
+    for (size_t i=0;i<dimension;i++) {
+        deltan = fabs(pa.corrod[i] - pb.corrod[i]);
         if (deltan > d) {
             d = deltan;
         }
@@ -95,7 +145,7 @@ it mignt cannot process a enough big p
  */
 double Lp_distanceVecN_maths(VecN veca, VecN vecb, double p) {
     double sum = 0.0;
-    size_t dimension = _max(veca.dimension, vecb.dimension);
+    size_t dimension = _min(veca.dimension, vecb.dimension);
 
     for (size_t i=0;i<dimension;i++) {
         sum += pow( fabs(veca.vector[i] - vecb.vector[i]), p);

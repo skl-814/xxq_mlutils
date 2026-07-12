@@ -1,3 +1,4 @@
+#include <math.h>
 #include <stdlib.h>
 #include <stdio.h>
 #include <string.h>
@@ -214,6 +215,41 @@ size_t vMatrix_to_LVector2(const vMatrix m, LVector2 lvec) {
 
     } else {
         printf("Debug: un-paired shape of vMatrix(shape=(lines=%zu, rows=%zu)) and LVector2 (len=%zu\n", m.shape.lines, m.shape.rows, lvec.len);
+        return 0;
+        
+    }
+}
+
+// vMatrix[line1] tox,vMatrix[line2] to y
+// return how many Vec2 were assigned with value
+size_t vMatrix_line_to_LVector2(const vMatrix m, LVector2* lvec, size_t line1, size_t line2) {
+    if (lvec->len==m.shape.rows) {
+        size_t i=0;
+        for (i=0;i<m.shape.rows;i++) {
+            // sassign (x, y)
+            lvec->vector[i] = (Vec2) {m.data[m.shape.rows*line1 + i], m.data[m.shape.rows*line2 + i]};
+        }
+        return i;
+
+    } else {
+        printf("Debug: un-paired shape of vMatrix(shape=(lines=%zu, rows=%zu)) and LVector2 (len= %zu)\n", m.shape.lines, m.shape.rows, lvec->len);
+        return 0;
+        
+    }
+}
+// vMatrix[row1] tox,vMatrix[row2] to y
+// return how many Vec2 were assigned with value
+size_t vMatrix_row_to_LVector2(const vMatrix m, LVector2* lvec, size_t row1, size_t row2) {
+    if (lvec->len==m.shape.lines) {
+        size_t i=0;
+        for (i=0;i<m.shape.lines;i++) {
+            // sassign (x, y)
+            lvec->vector[i] = (Vec2) {m.data[m.shape.rows*i + row1], m.data[m.shape.rows*i + row2]};
+        }
+        return i;
+
+    } else {
+        printf("Debug: un-paired shape of vMatrix(shape=(lines=%zu, rows=%zu)) and LVector2 (len= %zu)\n", m.shape.lines, m.shape.rows, lvec->len);
         return 0;
         
     }

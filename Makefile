@@ -55,7 +55,7 @@ asd: asd.c
 asd_clean:
 	rm asd.exe
 
-knn: aknn bknn cknn
+knn: aknn bknn cknn dknn
 	@echo
 	@echo "# build test code for knn"
 
@@ -68,10 +68,15 @@ bknn: bknn.c utils/smath.c utils/smath.h utils/dataset.c utils/dataset.h utils/p
 cknn: cknn.c utils/smath.c utils/smath.h utils/dataset.c utils/dataset.h utils/plot.c utils/plot.h utils/matrix.c utils/matrix.h utils/geometry.c utils/geometry.h
 	$(CC) -o cknn cknn.c $(CFLAGS) utils/smath.c utils/dataset.c utils/plot.c utils/matrix.c  utils/geometry.c $(LDFLAGS) $(LDLIBS)
 
+dknn: dknn.c utils/smath.c utils/smath.h utils/dataset.c utils/dataset.h utils/plot.c utils/plot.h utils/matrix.c utils/matrix.h utils/geometry.c utils/geometry.h
+	$(CC) -o dknn dknn.c $(CFLAGS) utils/smath.c utils/dataset.c utils/plot.c utils/matrix.c  utils/geometry.c $(LDFLAGS) $(LDLIBS)
+
+
 knn_clean:
 	rm aknn.exe
 	rm bknn.exe
 	rm cknn.exe
+	rm dknn.exe
 
 
 

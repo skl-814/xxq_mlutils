@@ -13,7 +13,7 @@ typedef struct {
 Font getuifont();
 
 Rectangle PlotScatter(const LVector2 data, const iVec2 pos, const iVec2 size, const char* title, const char* xtitle, const char* ytitle, Uiconfig uiconf);
-
+Rectangle PlotScatter_nocut(const LVector2 data, const iVec2 pos, const iVec2 size, const char* title, const char* xtitle, const char* ytitle, Uiconfig uiconf);
 // this function is commented, it draw the plot with only the gird and points
 // void _PlotScatter(const LVector2 data, const iVec2 pos, const iVec2 size, Uiconfig uiconf);
 

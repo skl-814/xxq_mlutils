@@ -2,6 +2,7 @@
 
 #include "smath.h"
 #include "matrix.h"
+#include "geometry.h"
 
 typedef struct {
     char *string;
@@ -23,10 +24,7 @@ typedef struct {
 
 typedef Vec2 Point2d;
 
-typedef struct {
-    size_t dimension;
-    double* corrod;
-} PointNd;
+
 
 // knn data struct
 typedef struct {

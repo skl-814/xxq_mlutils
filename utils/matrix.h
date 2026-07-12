@@ -50,5 +50,6 @@ size_t vMatrix_row_from_VecN(vMatrix matrix, const VecN vec, size_t row);
 // helper func
 VecN vVecN_to_VecN(VecN dst, const vVecN src);
 size_t vMatrix_to_LVector2(const vMatrix m, LVector2 lvec);
-
+size_t vMatrix_line_to_LVector2(const vMatrix m, LVector2* lvec, size_t line1, size_t line2);
+size_t vMatrix_row_to_LVector2(const vMatrix m, LVector2* lvec, size_t row1, size_t row2);
 void print_vMatrix(const vMatrix matrix,int prec);

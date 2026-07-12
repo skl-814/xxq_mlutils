@@ -2,9 +2,9 @@
 #include "matrix.h"
 #include "smath.h"
 #include "geometry.h"
-#include "plot.h"
+// #include "plot.h"
 
-#include "raylib.h"
+// #include "raylib.h"
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -103,9 +103,12 @@ typedef struct {
 } KNN_config;
 
 int cmp_DistIndex(const void* a, const void* b) {
-    double da = * (double*) a;
-    double db = * (double*) b;
-    return (da>db) - (db<da);
+    const DistIndex* da = (const DistIndex*) a;
+    const DistIndex* db = (const DistIndex*) b;
+
+    if (da->distance < db->distance) return -1;
+    if (da->distance > db->distance) return 1;
+    return 0;
 }
 
 // note: please specifiy the rows that is used (only 2 in total)
@@ -142,12 +145,64 @@ int knn_classify_2d(Dataset ds, Point2d query, KNN_config kconf) {
 
     qsort(rdarr, sample_count, sizeof(DistIndex), cmp_DistIndex);
 
-    int candidcate = rdarr[0].idx;
+    const size_t label_col = ds.data.shape.rows - 1;
+    const int encoded_label = (int) vMatrix_get(ds.data, (Mposition) {rdarr[0].idx, label_col});
     
     // free res
     free(rdarr);
 
-    return candidcate;
+    return encoded_label;
+}
+
+// return encoded Label (int)
+int knn_classify_Nd(Dataset ds, PointNd query, KNN_config kconf) {
+
+    // verify that dataset has correct TaskType
+    if (ds.task != TASK_CLASSIFICATION) {
+        printf("Debug: wrong TaskType of dataset: ds.task != TASK_CLASSIFICATION\n");
+        return -1;
+    }
+    // verify that kconf is valid
+    for (size_t i=0;i<kconf.sum_rows;i++) {
+        if (kconf.rows[i]<ds.data.shape.rows) {
+            ; // pass
+        } else {
+            return -1;
+        }
+    }
+
+    const int sample_count = ds.data.shape.lines;
+    // calc and store all distance
+    DistIndex* rdarr = (DistIndex*) calloc(sample_count, sizeof(DistIndex));
+
+    PointNd pn = {
+        kconf.sum_rows,
+        (double*) calloc(kconf.sum_rows, sizeof(double))
+    };
+    if (pn.corrod==NULL) {
+        printf("Debug: failed to calloc memory for temp PointNd\n");
+        return -1;
+    }
+        for (size_t i=0;i<ds.data.shape.lines;i++) {
+            for (size_t j=0;j<kconf.sum_rows;j++) {
+                pn.corrod[j] = vMatrix_get(ds.data, (Mposition) {i, kconf.rows[j]});
+            }
+        rdarr[i] = (DistIndex) {
+            euclidean_distancePointNd(pn, query),
+            i
+        };
+    }
+
+    qsort(rdarr, sample_count, sizeof(DistIndex), cmp_DistIndex);
+
+    const size_t label_col = ds.data.shape.rows - 1;
+    const int encoded_label = (int) vMatrix_get(ds.data, (Mposition) {rdarr[0].idx, label_col});
+    
+    // free res
+    free(rdarr);
+    free(pn.corrod);
+
+    return encoded_label;
 }
 
 int main() {
@@ -202,19 +257,40 @@ int main() {
     //     }
 
     // }
-    size_t rows[2] = {0,1};
+
+    // size_t rows[2] = {0,1};
+    // KNN_config kconf = {
+    //     3,
+    //     rows,
+    //     2
+    // };
+    // printf("input the query new point, (%s=, %s=): ", "a", "b");
+    // double a,b;
+    // scanf("%lf,%lf",&a, &b);
+    // Point2d query = {a, b};
+    // int ilab = knn_classify_2d(ds, query, kconf);
+    // str label = Label_decode(ilab, labtable);
+    // printf("it is %s\n", label.string);
+
+
+    
+    size_t r[4] = {0, 1, 2, 3};
     KNN_config kconf = {
-        3,
-        rows,
-        2
+        4,
+        r,
+        4
     };
-    printf("input the query new point, (%s=, %s=): ", "a", "b");
-    int a,b;
-    scanf("%d,%d",&a, &b);
-    Point2d query = {a, b};
-    int ilab = knn_classify_2d(ds, query, kconf);
+    printf("input the query new point, (%s=, %s=, %s=, %s=): ",
+         "sepal length ", "sepal width", "petal length", "petal width");
+    double arr[4];
+    scanf("%lf,%lf,%lf,%lf",&arr[0], &arr[1], &arr[2], &arr[3]);
+    PointNd queryNd = {
+        .dimension = 4,
+        .corrod = arr
+    };
+    int ilab = knn_classify_Nd(ds, queryNd, kconf);
     str label = Label_decode(ilab, labtable);
-    printf("it is %s\n", label.string);
+    printf("it is %s (label index=%d)\n", label.string, ilab);
 
     // free res
     LabelTable_free2(&labtable);

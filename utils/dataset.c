@@ -67,11 +67,23 @@ LabelTable* LabelTable_init(LabelTable* labtable, const int* indexs, const str* 
         labtable->indexs[i] = indexs[i];
         labtable->Labels[i] = label_names[i];
     }
+    labtable->len = count;
     return labtable;
 }
 
-// free the labtable itself. does't free the memory of refered source label_names (str
+// free the labtable itself. does't free the memory of refered source label_names (str)
 void LabelTable_free(LabelTable* labtable) {
+    free(labtable->Labels);
+    free(labtable->indexs);
+}
+
+// free the labtable itself. also free the memory of refered source label_names (str)
+void LabelTable_free2(LabelTable* labtable) {
+    // free the (str) labtable->Label[i].string
+    for (size_t i=0;i<labtable->len;i++) {
+        free(labtable->Labels[i].string);
+        labtable->Labels[i].len = 0;
+    }
     free(labtable->Labels);
     free(labtable->indexs);
 }
@@ -79,12 +91,21 @@ void LabelTable_free(LabelTable* labtable) {
 // decode iLabel(index (int) of Label (str)) to Label name
 // return "Unknown" if not found
 str Label_decode(const int ilab, const LabelTable labtable) {
+    char failed_label[] = "Unknown";
+
+    if (labtable.len==0) {
+        printf("Debug: get empty labtable\n");
+        return (str) {
+            failed_label,
+            strlen(failed_label)
+        };
+    }
+
     for (size_t i=0;i<labtable.len;i++) {
         if (ilab==labtable.indexs[i]) {
             return labtable.Labels[i];
         }
     }
-    char failed_label[] = "Unknown";
     return (str) {
         failed_label,
         strlen(failed_label)
@@ -94,6 +115,10 @@ str Label_decode(const int ilab, const LabelTable labtable) {
 // encode Label name (str) to iLabel(index (int) of Label (str)) 
 // return -1 if not found
 int Label_encode(const str label, const LabelTable labtable) {
+    if (labtable.len==0) {
+        printf("Debug: get empty labtable\n");
+        return -1;
+    }
     for (size_t i=0;i<labtable.len;i++) {
         if (strcmp(label.string, labtable.Labels[i].string)==0) {
             return labtable.indexs[i];
@@ -106,6 +131,10 @@ int Label_encode(const str label, const LabelTable labtable) {
 // it's only for better performance in some situation
 // return -1 if not found
 int Label_encode_str(const char* label, const LabelTable labtable) {
+    if (labtable.len==0) {
+        printf("Debug: get empty labtable\n");
+        return -1;
+    }
     for (size_t i=0;i<labtable.len;i++) {
         if (strcmp(label, labtable.Labels[i].string)==0) {
             return labtable.indexs[i];

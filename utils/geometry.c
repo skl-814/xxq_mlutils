@@ -1,5 +1,4 @@
 #include "geometry.h"
-#include "util.h"
 
 // double max(double a, double b) {
 //     return (a>b ? a: b);
@@ -7,6 +6,12 @@
 // double min(double a, double b) {
 //     return (a<b ? a: b);
 // }
+double _max(double a, double b) {
+    return (a>b ? a: b);
+}
+double _min(double a,double b) {
+    return (a<b ? a: b);
+}
 
 double euclidean_distanceVec2(Vec2 pa, Vec2 pb) {
     double dx = pa.x - pb.x;
@@ -22,7 +27,7 @@ double euclidean_distanceVecN(VecN veca, VecN vecb) {
     // if (veca.len != vecb.len) {
     //     len = maxlf(veca.len, vecb.len);
     // }
-    size_t dimension = max(veca.dimension, vecb.dimension);
+    size_t dimension = _max(veca.dimension, vecb.dimension);
 
     for (size_t i=0;i<dimension;i++) {
         sum += (veca.vector[i] - vecb.vector[i]) * (veca.vector[i] - vecb.vector[i]);
@@ -45,7 +50,7 @@ double manhattan_distanceVecN(VecN veca, VecN vecb) {
     // if (veca.len != vecb.len) {
     //     len = maxlf(veca.len, vecb.len);
     // }
-    size_t dimension = max(veca.dimension, vecb.dimension);
+    size_t dimension = _max(veca.dimension, vecb.dimension);
 
     for (size_t i=0;i<dimension;i++) {
         sum += fabs(veca.vector[i] - vecb.vector[i]);
@@ -57,7 +62,7 @@ double chebyshev_distanceVec2(Vec2 pa, Vec2 pb) {
     double dx = pa.x - pb.x;
     double dy = pa.y - pb.y;
 
-    return max(fabs(dx), fabs(dy));
+    return _max(fabs(dx), fabs(dy));
 }
 
 double chebyshev_distanceVecN(VecN veca, VecN vecb) {
@@ -68,7 +73,7 @@ double chebyshev_distanceVecN(VecN veca, VecN vecb) {
     // if (veca.len != vecb.len) {
     //     len = maxlf(veca.len, vecb.len);
     // }
-    size_t dimension = max(veca.dimension, vecb.dimension);
+    size_t dimension = _max(veca.dimension, vecb.dimension);
 
     for (size_t i=0;i<dimension;i++) {
         deltan = fabs(veca.vector[i] - vecb.vector[i]);
@@ -90,7 +95,7 @@ it mignt cannot process a enough big p
  */
 double Lp_distanceVecN_maths(VecN veca, VecN vecb, double p) {
     double sum = 0.0;
-    size_t dimension = max(veca.dimension, vecb.dimension);
+    size_t dimension = _max(veca.dimension, vecb.dimension);
 
     for (size_t i=0;i<dimension;i++) {
         sum += pow( fabs(veca.vector[i] - vecb.vector[i]), p);

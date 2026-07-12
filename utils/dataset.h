@@ -90,6 +90,8 @@ double minlf(double a,double b);
 
 LabelTable* LabelTable_init(LabelTable* labtable, const int* indexs, const str* label_names, const size_t count);
 void LabelTable_free(LabelTable* labtable);
+void LabelTable_free2(LabelTable* labtable);
+
 str Label_decode(const int ilab, const LabelTable labtable);
 int Label_encode(str label, const LabelTable labtable);
 int Label_encode_str(const char* label, const LabelTable labtable);

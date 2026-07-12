@@ -9,13 +9,13 @@ LDLIBS= -lraylib -lgdi32 -lwinmm -lComdlg32 -lOle32 -lm
 
 all: lr mtest knn day1_main mystd
 	@echo
-	@echo "build all"
+	@echo "# build all"
 
 
 
 lr: a lrmd lr_test teacher_LR
 	@echo
-	@echo "build test code for lr"
+	@echo "# build test code for lr"
 
 a: a.c utils/smath.c utils/smath.h
 	$(CC) -o a a.c $(CFLAGS) utils/smath.c $(LDFLAGS) $(LDLIBS)
@@ -39,7 +39,7 @@ lr_clean:
 
 games: day1_main
 	@echo
-	@echo "build for day1's small game"
+	@echo "# build for day1's small game"
 
 day1_main: day1_main.c
 	$(CC) -o day1_main day1_main.c $(CFLAGS) $(LDFLAGS) $(LDLIBS)
@@ -57,7 +57,7 @@ asd_clean:
 
 knn: aknn bknn cknn
 	@echo
-	@echo "build test code for knn"
+	@echo "# build test code for knn"
 
 aknn: aknn.c utils/smath.c utils/smath.h utils/dataset.c utils/dataset.h utils/plot.c utils/plot.h 
 	$(CC) -o aknn aknn.c $(CFLAGS) utils/smath.c utils/dataset.c utils/plot.c utils/matrix.c $(LDFLAGS) $(LDLIBS)
@@ -65,8 +65,8 @@ aknn: aknn.c utils/smath.c utils/smath.h utils/dataset.c utils/dataset.h utils/p
 bknn: bknn.c utils/smath.c utils/smath.h utils/dataset.c utils/dataset.h utils/plot.c utils/plot.h utils/knn.c utils/knn.h utils/geometry.c utils/geometry.h utils/util.c utils/util.h
 	$(CC) -o bknn bknn.c $(CFLAGS) utils/smath.c utils/dataset.c utils/plot.c utils/matrix.c utils/knn.c utils/geometry.c utils/util.c $(LDFLAGS) $(LDLIBS)
 
-cknn: cknn.c utils/smath.c utils/smath.h utils/dataset.c utils/dataset.h utils/plot.c utils/plot.h utils/matrix.c utils/matrix.h
-	$(CC) -o cknn cknn.c $(CFLAGS) utils/smath.c utils/dataset.c utils/plot.c utils/matrix.c $(LDFLAGS) $(LDLIBS)
+cknn: cknn.c utils/smath.c utils/smath.h utils/dataset.c utils/dataset.h utils/plot.c utils/plot.h utils/matrix.c utils/matrix.h utils/geometry.c utils/geometry.h
+	$(CC) -o cknn cknn.c $(CFLAGS) utils/smath.c utils/dataset.c utils/plot.c utils/matrix.c  utils/geometry.c $(LDFLAGS) $(LDLIBS)
 
 knn_clean:
 	rm aknn.exe
@@ -105,7 +105,8 @@ libtinyfiledialogs_clean:
 
 
 mystd: myprintf
-	@echo "build mystd"
+	@echo
+	@echo "# build mystd"
 
 myprintf: mystd/mprintf.c
 	$(CC) -o mystd/mprintf mystd/mprintf.c $(CFLAGS)
@@ -120,7 +121,7 @@ mystd_clean:
 
 clean: lr_clean games_clean knn_clean mtest_clean mystd_clean
 	@echo
-	@echo "clean built binaries"
+	@echo "# clean built binaries"
 # 	rm *.exe
 # 	rm *.a
 # 	rm *.o

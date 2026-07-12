@@ -1,8 +1,21 @@
 #include <stdlib.h>
 #include <stdio.h>
 #include <string.h>
+
 #include "matrix.h"
 #include "smath.h"
+
+// helper func
+
+size_t _get_integer_length(long long num) {
+    size_t len = 0;
+    do {
+        len++;
+        num /= 10;
+    } while(num>0);
+
+    return len;
+}
 
 // return the init Matrix's ptr. if failed,return NULL.
 vMatrix* vMatrix_init(vMatrix* m, Mshape shape) {
@@ -157,17 +170,22 @@ void print_vMatrix(const vMatrix matrix,int prec) {
     size_t lines = matrix.shape.lines;
     size_t rows = matrix.shape.rows;
 
-    printf("Matrix %zu x %zu\n", lines, rows);
+    printf("Matrix %zu x %zu\n", rows, lines);
     printf("   ");
     for (size_t j=0;j<rows;j++) {
         printf(" %*zu", 12, j);
     }
     putchar('\n');
 
+    size_t line_indexstr_max_len = _get_integer_length(lines);
+    char line_indexfmt[16];
+    sprintf(line_indexfmt, "%%%zuzu |", _get_integer_length(lines));
+    // puts(line_indexfmt);
     for (size_t i=0;i<lines;i++) {
-        printf("%2zu |", i);
+        // printf("%zu |", i);
+        printf(line_indexfmt, i);
         for (size_t j=0;j<rows;j++) {
-            printf(" %.*f", prec, matrix.data[matrix.shape.rows*i + j]);
+            printf(" %12.*f", prec, matrix.data[matrix.shape.rows*i + j]);
         }
         putchar('\n');
     }

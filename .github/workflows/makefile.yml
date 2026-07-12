@@ -16,8 +16,8 @@ jobs:
 
     - name: Install dependencies
       run: |
-        sudo apt-get update
-        sudo apt-get install -y \
+        sudo apt update
+        sudo apt install -y \
           build-essential \
           git \
           libasound2-dev \
@@ -43,7 +43,7 @@ jobs:
     #   run: make clean
       
     - name: build
-      run: make -$(nproc)
+      run: make -j$(nproc)
     # - name: configure
     #   run: ./configure
 

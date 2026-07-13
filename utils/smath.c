@@ -409,6 +409,23 @@ void calc_2d_linear_least_squares(linear_2d_model* model,const LVector2 data,con
     }
 }
 
+void calc_2d_linear_grad_drop_iter(linear_2d_model *model, const LVector2 data, const double learn_rate) {
+    
+    double dk=0.0, db=0.0;
+    double predvalue = 0.0, err = 0.0;
+    for (size_t i=0;i<data.len;i++) {
+        err = pred_2d_linear(*model, data.vector[i].x) - data.vector[i].y;
+        dk += err * data.vector[i].x;
+        db += err;
+    }
+    // update model.para
+
+    model->para.k -= learn_rate * dk;
+    model->para.b -= learn_rate * db;
+    
+}
+
+
 void evaluate_linear_2d_model(const linear_2d_model model,LVector2 data,model_evaluation* evaluation) {
 
     // calculate for mse

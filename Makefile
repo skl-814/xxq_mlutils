@@ -5,9 +5,9 @@ CFLAGS=-O1 -I./tinyfiledialogs -I./include -I./utils
 LDFLAGS=-L. -Llib 
 LDLIBS= -lraylib -lgdi32 -lwinmm -lComdlg32 -lOle32 -lm
 
-.PHONY: lr mtest knn mystd clean
+.PHONY: lr mtest knn mystd clean kmeans km or
 
-all: lr mtest knn day1_main mystd
+all: lr mtest knn kmeans day1_main mystd or
 	@echo
 	@echo "# build all"
 
@@ -78,6 +78,19 @@ knn_clean:
 	rm cknn.exe
 	rm dknn.exe
 
+km: kmeans
+
+kmeans: akmeans
+	@echo
+	@echo "# build test code for kmeans"
+
+akmeans: akmeans.c utils/smath.c utils/smath.h utils/dataset.c utils/dataset.h utils/plot.c utils/plot.h utils/geometry.c utils/geometry.h
+	$(CC) -o akmeans akmeans.c $(CFLAGS) utils/smath.c utils/dataset.c utils/plot.c utils/matrix.c utils/geometry.c $(LDFLAGS) $(LDLIBS)
+
+
+kmeans_clean:
+	rm akmeans.exe
+
 
 
 mtest: mb mc
@@ -98,6 +111,19 @@ mtest_clean:
 # 	rm matrix/*.o
 # 	rm matrix/test/*.o
 # 	rm matrix/test/*.a
+
+op: ourproj
+	@echo
+
+ourproj: proj_a
+	@echo
+	@echo "build our proj"
+
+proj_a: ourproj/a.c utils/smath.c utils/smath.h utils/regression.c utils/regression.h
+	$(CC) ourproj/a.c -o opa $(CFLAGS) utils/regression.c utils/smath.c utils/matrix.c utils/geometry.c $(LDFLAGS) $(LDLIBS)
+
+ourproj_clean:
+	rm opa.exe
 
 
 libtinyfiledialogs: tinyfiledialogs/tinyfiledialogs.c
@@ -124,7 +150,7 @@ mystd_clean:
 
 
 
-clean: lr_clean games_clean knn_clean mtest_clean mystd_clean
+clean: lr_clean games_clean knn_clean kmeans_clean mtest_clean mystd_clean ourproj_clean
 	@echo
 	@echo "# clean built binaries"
 # 	rm *.exe

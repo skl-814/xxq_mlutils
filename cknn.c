@@ -10,7 +10,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-const int maxcount = 1000;
+const int maxcount = 150;
 
 
 // note: need provide a inited dataset with labelTable given
@@ -224,39 +224,14 @@ int main() {
     
     Dataset ds = {0};
 
-    Dataset* ds_ptr = Dataset_init(&ds, (Mshape) {150, dim}, TASK_CLASSIFICATION, labtable);
+    Dataset* ds_ptr = Dataset_init(&ds, (Mshape) {maxcount, dim}, TASK_CLASSIFICATION, labtable);
     if (ds_ptr==NULL) {
-        printf("Debug: failed to init Dataset,likely yo be a memory issue. exit\n");
+        printf("Debug: failed to init Dataset,likely to be a memory issue. exit\n");
         return 0;
 
     }
     size_t n = readcsv_knndataset("assert/iris.csv", &ds);
 
-    // print_vMatrix(ds.data, 4);
-
-    // Uiconfig uiconf = {0};
-    // uiconf.font = GetFontDefault();
-    // // uiconf.bg_color = BEIGE;
-
-    // const iVec2 winsize = {1500, 1200};
-
-    // InitWindow(winsize.x, winsize.y, "plot");
-    // SetTargetFPS(60);
-
-    // while(!WindowShouldClose()) {
-    //     BeginDrawing();
-        
-    //     // DrawCircle(winsize.x/2, winsize.y/2, 100, RED);
-    //     // WaitTime(5);
-
-    //     ClearBackground(RAYWHITE);
-
-    //     if (ds.data.data==NULL) {
-    //         EndDrawing();
-    //         continue;
-    //     }
-
-    // }
 
     // size_t rows[2] = {0,1};
     // KNN_config kconf = {

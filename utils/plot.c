@@ -4,6 +4,8 @@
 // #include "matrix.h"
 #include "plot.h"
 
+#include "dataset.h"
+
 /*
                     (centre)plot title
 ytitle     ----------------------------------------
@@ -244,6 +246,148 @@ Rectangle PlotScatter_nocut(const LVector2 data, const iVec2 pos, const iVec2 si
     return (Rectangle) {ox, oy, rwidth, rheight};
 }
 
+Rectangle PlotScatter_nocut_with_color(const LVector2 data, const iVec2 pos, const iVec2 size, const char* title, const char* xtitle, const char* ytitle, Uiconfig uiconf, Pointconfing pconf) {
+    
+    int width = size.x, height = size.y;
+    int ox = pos.x, oy = pos.y;
+    int rwidth = width;
+    int rheight = height;
+    // config
+    
+    Color title_color = BLACK;
+    Color xtitle_color = BLACK;
+    Color ytitle_color = BLACK;
+    Color point_color = pconf.point_color;
+    Color num_color = RED;
+
+    float numfontsize = 20.0;
+
+    // draw title
+    if (uiconf.font.glyphs==NULL) { // no font specified,using default font
+        uiconf.font = GetFontDefault();
+    }
+    Vector2 textsize;
+    textsize = MeasureTextEx(uiconf.font, title, 20, 1.0);
+    int posx = (int)(width-textsize.x) / 2;
+    DrawTextEx(uiconf.font, title, (Vector2){pos.x + posx, pos.y}, 20, 1.0, title_color);
+    
+    oy += textsize.y;
+    rheight -= textsize.y;
+
+    // prepare to transfer the data points. (get range of data) and for drawing the corner (ymin / xmin), and the xmax,ymax of axis
+    Vec2 xr,yr;
+    getmaxmin_LVector2(data, &xr, &yr);
+
+    double xmin = xr.x, xmax = xr.y;
+    double ymin = yr.x, ymax = yr.y;
+
+    double xrange = xmax - 0.0;
+    double yrange = ymax - 0.0;
+    // process if the range of x or y is too small
+    if (xrange < 1e-6) {
+        xmin -= 1.0;
+        xmax -= 1.0;
+        xr.x = xmin, xr.y = xmax;
+    }
+    if (yrange < 1e-6) {
+        ymin -= 1.0;
+        ymax += 1.0;
+    }
+    // // reserve for space,avoid the point showed on the edge of points' area
+    // xmin -= xrange * 0.05;
+    // xmax += xrange * 0.05;
+    // ymin -= yrange * 0.05;
+    // ymax += yrange * 0.05;
+
+    // char xminstr[8], yminstr[8];
+    // sprintf(xminstr, "%.2lf",xmin);
+    // sprintf(yminstr, "%.2lf",ymin);
+    Vector2 numstr_txtsize;
+
+    // draw the corner (ymin / xmin)
+    char xmaxstr[8], ymaxstr[8];        
+    sprintf(xmaxstr, "%.2lf",xmax);
+    sprintf(ymaxstr, "%.2lf",ymax);
+    // char corner_numstr[16];
+    // sprintf(corner_numstr, "%.2lf / %.2lf", ymin, xmin);
+    char corner_numstr[] = "O";
+
+    textsize = MeasureTextEx(uiconf.font, corner_numstr, numfontsize, 1.0);
+    DrawTextEx(uiconf.font, corner_numstr, (Vector2){ox, pos.y+rheight}, numfontsize, 1.0, num_color);
+    ox += textsize.x;
+
+
+    // draw ymax value    
+    numstr_txtsize = MeasureTextEx(uiconf.font, ymaxstr, 20, 1.0);
+    DrawTextEx(uiconf.font, ymaxstr, (Vector2){pos.x, oy+textsize.y+2}, numfontsize, 1.0, num_color); // using `oy+textsize.y+2` instead of `oy+textsize.y` for prettier
+    rwidth -= maxlf(textsize.x, numstr_txtsize.x); // compare the width of corner ymin/xmin with ymax
+    
+    // draw y title
+    textsize = MeasureTextEx(uiconf.font, ytitle, 20, 1.0);
+    DrawTextEx(uiconf.font, ytitle, (Vector2){pos.x, oy}, 20, 1.0, ytitle_color);
+
+    oy += textsize.y;
+    rheight -= textsize.y;
+     
+    // draw x title
+    textsize = MeasureTextEx(uiconf.font, xtitle, 20, 1.0);
+    DrawTextEx(uiconf.font, xtitle, (Vector2){pos.x+width - textsize.x, pos.y+rheight + textsize.y}, 20, 1.0, xtitle_color);
+
+    rwidth -= textsize.x;
+
+    // draw xmax
+    numstr_txtsize = MeasureTextEx(uiconf.font, xmaxstr, 20, 1.0);
+    DrawTextEx(uiconf.font, xmaxstr, (Vector2){(pos.x+width - textsize.x) - numstr_txtsize.x-10, pos.y+rheight + textsize.y}, numfontsize, 1.0, num_color);
+
+    rheight -= maxlf(textsize.y, numstr_txtsize.y);
+
+    // fill the area of points
+    if (uiconf.bg_color.a==0&&uiconf.bg_color.b==0&&uiconf.bg_color.g==0&uiconf.bg_color.r==0) { // seems that the bg_color not given
+        uiconf.bg_color = RAYWHITE;
+    }
+
+    // reject to draw if the are is too small
+    if (rwidth <= 0 || rheight <= 0) {
+        printf("Error: UNENOUGH PLOT AREA SIZE\n");
+        printf("Debug: rwidth=%d, rheight=%d", rwidth, rheight);
+        return (Rectangle) {0};
+    }
+
+    DrawRectangle(ox, oy, rwidth, rheight, uiconf.bg_color);
+
+    // draw X-axis line
+    DrawLine(ox ,oy+rheight, ox+rwidth, oy+rheight, BLACK);
+    // draw Y-axis line
+    DrawLine(ox, oy, ox, oy+rheight, BLACK);
+    Vec2 margin = {5, 5};
+
+    // draw lines to divide margin
+    
+    for (int i=0;i<margin.y;i++) {
+        DrawLine(ox, (int)(oy+ i *rheight/margin.y), ox+rwidth, (int)(oy+ i *rheight/margin.y), LIGHTGRAY);
+    }
+    // draw rows to divide margin
+    for (int i=1;i<margin.x+1;i++) {
+        DrawLine((int)(ox+ i *rwidth/margin.x), oy, (int)(ox+ i *rwidth/margin.x), oy+rheight, LIGHTGRAY);
+    }
+    
+    // draw data points
+    if (fabs(xmax-xmin)< 1e-6) xmax = xmin + 1.0;
+    if (fabs(ymax-ymin)< 1e-6) ymax = ymin + 1.0;
+
+    double xzoom = rwidth / (xmax - 0.0);
+    double yzoom = rheight / (ymax - 0.0);
+    Vec2 point;
+    for (size_t i=0;i<data.len;i++) {
+        point = data.vector[i];
+        point.x *= xzoom;
+        point.y *= yzoom;
+        DrawCircle(ox+ point.x, oy+rheight- point.y, pconf.size, point_color);
+    }
+
+    return (Rectangle) {ox, oy, rwidth, rheight};
+}
+
 Rectangle PlotScatter(const LVector2 data, const iVec2 pos, const iVec2 size, const char* title, const char* xtitle, const char* ytitle, Uiconfig uiconf) {
     
     int width = size.x, height = size.y;
@@ -387,10 +531,7 @@ Rectangle PlotScatter(const LVector2 data, const iVec2 pos, const iVec2 size, co
     return (Rectangle) {ox, oy, rwidth, rheight};
 }
 
-typedef struct {
-    Color point_color;
-    double size;
-} Pointconfing;
+
 
 bool is_empty_color(Color color) {
     if (color.a==0&&color.b==0&&color.g==0&&color.r==0) {
@@ -399,29 +540,18 @@ bool is_empty_color(Color color) {
     return 0;
 }
 
-void PlotScatter_with_color(const LVector2 data, const iVec2 pos, const iVec2 size, const char* title, const char* xtitle, const char* ytitle, Uiconfig uiconf, Pointconfing pointconf) {
+Rectangle PlotScatter_with_color(const LVector2 data, const iVec2 pos, const iVec2 size, const char* title, const char* xtitle, const char* ytitle, Uiconfig uiconf, Pointconfing pconf) {
     
     int width = size.x, height = size.y;
     int ox = pos.x, oy = pos.y;
     int rwidth = width;
     int rheight = height;
-    
-    // helper data
-    Color empty_color = {0};
     // config
     
     Color title_color = BLACK;
     Color xtitle_color = BLACK;
     Color ytitle_color = BLACK;
-    if (is_empty_color(pointconf.point_color)) {
-        pointconf.point_color = BLUE;
-    }
-    if (pointconf.size<1.0) {
-        pointconf.size = 3.0;
-    }
-
-    Color point_color = pointconf.point_color;
-
+    Color point_color = pconf.point_color;
     Color num_color = RED;
 
     float numfontsize = 20.0;
@@ -445,8 +575,8 @@ void PlotScatter_with_color(const LVector2 data, const iVec2 pos, const iVec2 si
     double xmin = xr.x, xmax = xr.y;
     double ymin = yr.x, ymax = yr.y;
 
-    double xrange = xmax - xmin;
-    double yrange = ymax - ymin;
+    double xrange = xmax - 0.0;
+    double yrange = ymax - 0.0;
     // process if the range of x or y is too small
     if (xrange < 1e-6) {
         xmin -= 1.0;
@@ -457,11 +587,11 @@ void PlotScatter_with_color(const LVector2 data, const iVec2 pos, const iVec2 si
         ymin -= 1.0;
         ymax += 1.0;
     }
-    // reserve for space,avoid the point showed on the edge of points' area
-    xmin -= xrange * 0.05;
-    xmax += xrange * 0.05;
-    ymin -= yrange * 0.05;
-    ymax += yrange * 0.05;
+    // // reserve for space,avoid the point showed on the edge of points' area
+    // xmin -= xrange * 0.05;
+    // xmax += xrange * 0.05;
+    // ymin -= yrange * 0.05;
+    // ymax += yrange * 0.05;
 
     // char xminstr[8], yminstr[8];
     // sprintf(xminstr, "%.2lf",xmin);
@@ -472,8 +602,9 @@ void PlotScatter_with_color(const LVector2 data, const iVec2 pos, const iVec2 si
     char xmaxstr[8], ymaxstr[8];        
     sprintf(xmaxstr, "%.2lf",xmax);
     sprintf(ymaxstr, "%.2lf",ymax);
-    char corner_numstr[16];
-    sprintf(corner_numstr, "%.2lf / %.2lf", ymin, xmin);
+    // char corner_numstr[16];
+    // sprintf(corner_numstr, "%.2lf / %.2lf", ymin, xmin);
+    char corner_numstr[] = "O";
 
     textsize = MeasureTextEx(uiconf.font, corner_numstr, numfontsize, 1.0);
     DrawTextEx(uiconf.font, corner_numstr, (Vector2){ox, pos.y+rheight}, numfontsize, 1.0, num_color);
@@ -513,7 +644,7 @@ void PlotScatter_with_color(const LVector2 data, const iVec2 pos, const iVec2 si
     if (rwidth <= 0 || rheight <= 0) {
         printf("Error: UNENOUGH PLOT AREA SIZE\n");
         printf("Debug: rwidth=%d, rheight=%d", rwidth, rheight);
-        return;
+        return (Rectangle) {0};
     }
 
     DrawRectangle(ox, oy, rwidth, rheight, uiconf.bg_color);
@@ -538,18 +669,19 @@ void PlotScatter_with_color(const LVector2 data, const iVec2 pos, const iVec2 si
     if (fabs(xmax-xmin)< 1e-6) xmax = xmin + 1.0;
     if (fabs(ymax-ymin)< 1e-6) ymax = ymin + 1.0;
 
-    double xzoom = rwidth / (xmax - xmin);
-    double yzoom = rheight / (ymax - ymin);
+    double xzoom = rwidth / (xmax - 0.0);
+    double yzoom = rheight / (ymax - 0.0);
     Vec2 point;
     for (size_t i=0;i<data.len;i++) {
         point = data.vector[i];
-        point.x -= xmin;
         point.x *= xzoom;
-        point.y -= ymin;
         point.y *= yzoom;
-        DrawCircle(ox+ point.x, oy+rheight- point.y, pointconf.size, point_color);
+        DrawCircle(ox+ point.x, oy+rheight- point.y, pconf.size, point_color);
     }
+
+    return (Rectangle) {ox, oy, rwidth, rheight};
 }
+
 
 void PlotScatter_with_2d_linear_model_pred(const linear_2d_model model, const LVector2 data, const iVec2 pos, const iVec2 size, const char* title, const char* xtitle, const char* ytitle, Uiconfig uiconf) {
     
@@ -678,6 +810,102 @@ void PlotScatter_with_2d_linear_model_pred(const linear_2d_model model, const LV
 
 
 
+// bt ChatGLM
+Rectangle PlotScatter_with_clusters(const Dataset ds, int col_x, int col_y, int col_label, const iVec2 pos, const iVec2 size, const char* title, const char* xtitle, const char* ytitle, Uiconfig uiconf, const Color* colors, int num_colors) {
+    int width = size.x, height = size.y;
+    int ox = pos.x, oy = pos.y;
+    int rwidth = width, rheight = height;
+
+    // --- 1. Calculate Global Min/Max ---
+    double xmin = 1e9, xmax = -1e9;
+    double ymin = 1e9, ymax = -1e9;
+    
+    for (size_t i = 0; i < ds.data.shape.lines; i++) {
+        double x = vMatrix_get(ds.data, (Mposition){i, col_x});
+        double y = vMatrix_get(ds.data, (Mposition){i, col_y});
+        if (x < xmin) xmin = x;
+        if (x > xmax) xmax = x;
+        if (y < ymin) ymin = y;
+        if (y > ymax) ymax = y;
+    }
+
+    // Handle edge case where all values are the same
+    if (xmax - xmin < 1e-6) { xmin -= 1.0; xmax += 1.0; }
+    if (ymax - ymin < 1e-6) { ymin -= 1.0; ymax += 1.0; }
+    
+    // Adjust ranges (similar to PlotScatter_nocut logic)
+    // Note: You might want to include 0.0 in the axis, depending on preference
+    double xrange = xmax - 0.0; // Matching the logic from your PlotScatter_nocut
+    double yrange = ymax - 0.0;
+    if (xrange < 1e-6) xrange = 1.0; 
+    if (yrange < 1e-6) yrange = 1.0;
+
+    // --- 2. Draw Layout (Title, Axes, Background) ---
+    // (Copy layout logic from PlotScatter_nocut_with_color)
+    Color title_color = BLACK, xtitle_color = BLACK, ytitle_color = BLACK, num_color = RED;
+    float numfontsize = 20.0;
+    if (uiconf.font.glyphs==NULL) uiconf.font = GetFontDefault();
+
+    Vector2 textsize = MeasureTextEx(uiconf.font, title, 20, 1.0);
+    DrawTextEx(uiconf.font, title, (Vector2){pos.x + (int)(width-textsize.x) / 2, pos.y}, 20, 1.0, title_color);
+    oy += textsize.y; rheight -= textsize.y;
+
+    char corner_numstr[] = "O"; // Simplified from your original logic
+    textsize = MeasureTextEx(uiconf.font, corner_numstr, numfontsize, 1.0);
+    DrawTextEx(uiconf.font, corner_numstr, (Vector2){ox, pos.y+rheight}, numfontsize, 1.0, num_color);
+    ox += textsize.x; rwidth -= textsize.x;
+
+    char ymaxstr[16], xmaxstr[16];
+    sprintf(ymaxstr, "%.2lf", ymax);
+    sprintf(xmaxstr, "%.2lf", xmax);
+    
+    Vector2 numstr_txtsize = MeasureTextEx(uiconf.font, ymaxstr, 20, 1.0);
+    DrawTextEx(uiconf.font, ymaxstr, (Vector2){pos.x, oy+textsize.y+2}, numfontsize, 1.0, num_color);
+    rwidth -= maxlf(textsize.x, numstr_txtsize.x);
+
+    textsize = MeasureTextEx(uiconf.font, ytitle, 20, 1.0);
+    DrawTextEx(uiconf.font, ytitle, (Vector2){pos.x, oy}, 20, 1.0, ytitle_color);
+    oy += textsize.y; rheight -= textsize.y;
+
+    textsize = MeasureTextEx(uiconf.font, xtitle, 20, 1.0);
+    DrawTextEx(uiconf.font, xtitle, (Vector2){pos.x+width - textsize.x, pos.y+rheight + textsize.y}, 20, 1.0, xtitle_color);
+    rwidth -= textsize.x;
+
+    DrawTextEx(uiconf.font, xmaxstr, (Vector2){(pos.x+width - textsize.x) - numstr_txtsize.x-10, pos.y+rheight + textsize.y}, numfontsize, 1.0, num_color);
+    rheight -= maxlf(textsize.y, numstr_txtsize.y);
+
+    if (uiconf.bg_color.a==0) uiconf.bg_color = RAYWHITE;
+    DrawRectangle(ox, oy, rwidth, rheight, uiconf.bg_color);
+    DrawLine(ox ,oy+rheight, ox+rwidth, oy+rheight, BLACK); // X axis
+    DrawLine(ox, oy, ox, oy+rheight, BLACK); // Y axis
+
+    // Grid
+    Vec2 margin = {5, 5};
+    for (int i=0;i<margin.y;i++) DrawLine(ox, (int)(oy+ i *rheight/margin.y), ox+rwidth, (int)(oy+ i *rheight/margin.y), LIGHTGRAY);
+    for (int i=1;i<margin.x+1;i++) DrawLine((int)(ox+ i *rwidth/margin.x), oy, (int)(ox+ i *rwidth/margin.x), oy+rheight, LIGHTGRAY);
+
+    // --- 3. Draw Points ---
+    double xzoom = rwidth / (xmax - 0.0); // Consistent with xrange logic above
+    double yzoom = rheight / (ymax - 0.0);
+
+    for (size_t i = 0; i < ds.data.shape.lines; i++) {
+        double x = vMatrix_get(ds.data, (Mposition){i, col_x});
+        double y = vMatrix_get(ds.data, (Mposition){i, col_y});
+        int label = (int)vMatrix_get(ds.data, (Mposition){i, col_label});
+        
+        // Map label to color
+        Color c = RED; // Default/Fallback
+        if (label >= 0 && label < num_colors) {
+            c = colors[label];
+        }
+
+        int px = ox + (int)(x * xzoom);
+        int py = oy + rheight - (int)(y * yzoom);
+        DrawCircle(px, py, 3, c);
+    }
+
+    return (Rectangle) {ox, oy, rwidth, rheight};
+}
 
 /*
 void DrawMainPlot(LVector2 data,linear_2d_model model)

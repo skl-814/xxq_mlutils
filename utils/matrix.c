@@ -47,7 +47,7 @@ double vMatrix_get(const vMatrix m, const Mposition pos) {
     if (pos.line<m.shape.lines&&pos.row<m.shape.rows) {
         return m.data[m.shape.rows*pos.line + pos.row];
     }
-    printf("Debug: acquired position of value is out of range; (line=%zu, row=%zu)", pos.line, pos.row);
+    printf("Debug: acquired position of value is out of range: (line=%zu, row=%zu)\n", pos.line, pos.row);
     return 0;
 }
 

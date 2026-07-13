@@ -10,7 +10,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-const int maxcount = 1000;
+const int maxcount = 150;
 
 
 // note: need provide a inited dataset with labelTable given
@@ -61,26 +61,6 @@ size_t readcsv_knndataset(const char* filename, Dataset* dataset) {
             printf("Debug: error set line of dataset.data (vMatrix_line_from_arr() failed)\n");
             continue;
         }
-
-        // process the line
-         
-    //     databuf->data[i].point = (PointNd){
-    //         dimensions,
-    //         (double*) calloc(dimensions, sizeof(double))
-    //     };
-    //     // give value to every dimension of the point
-
-    //     for (size_t j = 0; j < dimensions; ++j) {
-    //         if (j == 0) {
-    //             databuf->data[i].point.corrod[j] = setosa;
-    //         } else if (j == 1) {
-    //             databuf->data[i].point.corrod[j] = versi_color;
-    //         } else {
-    //             databuf->data[i].point.corrod[j] = virginica;
-    //         }
-    //     }
-
-    //     i++;
 
         i++;
     }
@@ -224,9 +204,9 @@ int main() {
     
     Dataset ds = {0};
 
-    Dataset* ds_ptr = Dataset_init(&ds, (Mshape) {150, dim}, TASK_CLASSIFICATION, labtable);
+    Dataset* ds_ptr = Dataset_init(&ds, (Mshape) {maxcount, dim}, TASK_CLASSIFICATION, labtable);
     if (ds_ptr==NULL) {
-        printf("Debug: failed to init Dataset,likely yo be a memory issue. exit\n");
+        printf("Debug: failed to init Dataset,likely to be a memory issue. exit\n");
         return 0;
 
     }

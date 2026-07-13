@@ -106,6 +106,7 @@ double Vec3_dot(const Vec3 veca, const Vec3 vecb);
 
 double fn_mse_vec(const LVector2 data);
 double fn_mse_model_with_data(const linear_2d_model model,const LVector2 data);
+double fn_R_2_model_with_data(const linear_2d_model model,const LVector2 data);
 
 double pred_2d_linear(const linear_2d_model model,double x);
 size_t pred_2d_linear_carr(const linear_2d_model model,const double xdata[],double ydata[],size_t len);
@@ -113,6 +114,7 @@ size_t pred_2d_linear_arr(const linear_2d_model model,const Array xdata,Array yd
 size_t pred_2d_linear_vec(const linear_2d_model model,LVector2 vecl);
 
 void calc_2d_linear_least_squares(linear_2d_model* model,const LVector2 data,const bool need_evaluate);
+void calc_2d_linear_grad_drop_iter(linear_2d_model *model, const LVector2 data, const double learn_rate);
 
 #ifdef DATA_IO
 

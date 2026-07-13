@@ -2,6 +2,7 @@
 #include "matrix.h"
 #include "smath.h"
 
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h> // operate on Label,str
 
@@ -124,6 +125,7 @@ int Label_encode(const str label, const LabelTable labtable) {
             return labtable.indexs[i];
         }
     }
+    printf("\tDebug: unknown label: %s\n", label.string);
     return -1;
 }
 

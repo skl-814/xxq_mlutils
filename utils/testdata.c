@@ -6,10 +6,10 @@
 double randint2(Vec2 range) {
     // srand(time(NULL));
     int r = 0;
-    while(r==0) {
+    while (r==0) {
         r = rand(); // avoid get zero
     }
-    double rt = (range.y-range.x) / r + range.x;
+    double rt = (double)(range.y-range.x) / r + range.x;
     return rt;
 }
 

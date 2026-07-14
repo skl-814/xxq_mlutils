@@ -6,15 +6,13 @@
 #include "raylib.h"
 
 #include <float.h>
-#include <stddef.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <time.h>
 #include <string.h>
 
-LVector2 data;
 
-const int maxcount = 200;
+const int km_maxcount = 200;
 
 // size_t readcsv_2d(const char* filename,LVector2* databuf) {
 //     FILE* file = fopen(filename, "r");
@@ -28,7 +26,7 @@ const int maxcount = 200;
 //     double study_hours,attendance,sleep_hours,internet_usage,assignments_completed,previous_score,exam_score;
 //     char placement_status[16];
 //     size_t i = 0;
-//     while (!feof(file) && i < maxcount) {
+//     while (!feof(file) && i < km_maxcount) {
 //         if (fgets(linebuf, sizeof(linebuf), file) == NULL) {
 //             break;
 //         }
@@ -74,7 +72,7 @@ size_t readcsv_kmeansdataset(const char* filename, Dataset* dataset) {
 
     size_t i = 0;
     double data_arr[dim+1];
-    while(!feof(file) && i < maxcount) {
+    while(!feof(file) && i < km_maxcount) {
         if (fgets(linebuf, sizeof(linebuf), file) == NULL) {
             break;
         }
@@ -122,7 +120,7 @@ size_t readcsv_kmeansdataset(const char* filename, Dataset* dataset) {
     }
 
     // databuf->len = i;
-    printf("Info: read %zu lines\n\t%s the data: expected read %d lines,get %zu lines\n\n", i, (maxcount==i)? "successfully loaded" : "failed to load", maxcount, i);
+    printf("Info: read %zu lines\n\t%s the data: expected read %d lines,get %zu lines\n\n", i, (km_maxcount==i)? "successfully loaded" : "failed to load", km_maxcount, i);
     fclose(file);
     return i;
 }
@@ -369,7 +367,7 @@ int main() {
     
     Dataset ds = {0};
 
-    Dataset* ds_ptr = Dataset_init(&ds, (Mshape) {maxcount, dim+1}, TASK_CLASSIFICATION, labtable);
+    Dataset* ds_ptr = Dataset_init(&ds, (Mshape) {km_maxcount, dim+1}, TASK_CLASSIFICATION, labtable);
     // using 'dim+1' to store which the cluster the point is belonged to
 
     if (ds_ptr==NULL) {
@@ -416,8 +414,11 @@ int main() {
     Color point_colors[] = {
         BLUE,
         GREEN,
-        RED
-    };
+        YELLOW,
+        RED,
+        MAGENTA
+    };    
+
 
     const iVec2 winsize = {1500, 1200};
 
@@ -466,9 +467,14 @@ int main() {
                     converged = true;
                 }
             }
+            // prepare for showing cluster centroids
+
+            Point2d clus_centers[kmconf.k];
+            for (size_t i=0;i<kmconf.k;i++) {
+                clus_centers[i] = clus[i].corrod;
+            }
             
             // draw 
-            Color point_colors[] = {BLUE, GREEN, YELLOW, RED, MAGENTA};
             PlotScatter_with_clusters(
                 ds,
                 0, 1,
@@ -478,7 +484,9 @@ int main() {
                 "kmeans", "X", "Y",
                 uiconf,
                 point_colors,
-                3
+                3,
+                clus_centers,
+                kmconf.k
             );
         
         EndDrawing();
@@ -493,4 +501,6 @@ int main() {
     printf("\nfree res\n");
     LabelTable_free2(&labtable);
     Dataset_free(&ds);
+
+    return 0;
 }

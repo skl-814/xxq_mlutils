@@ -1,6 +1,7 @@
 #include "raylib.h"
 #include "smath.h"
 #include <stdio.h>
+#include "geometry.h"
 // #include "matrix.h"
 #include "plot.h"
 
@@ -810,8 +811,8 @@ void PlotScatter_with_2d_linear_model_pred(const linear_2d_model model, const LV
 
 
 
-// bt ChatGLM
-Rectangle PlotScatter_with_clusters(const Dataset ds, int col_x, int col_y, int col_label, const iVec2 pos, const iVec2 size, const char* title, const char* xtitle, const char* ytitle, Uiconfig uiconf, const Color* colors, int num_colors) {
+// this ver is created by chatglm based on PlotScatter_nocut_with_color()
+Rectangle PlotScatter_with_clusters(const Dataset ds, int col_x, int col_y, int col_label, const iVec2 pos, const iVec2 size, const char* title, const char* xtitle, const char* ytitle, Uiconfig uiconf, const Color* colors, int num_colors, const Point2d* clus, const int clus_count) {
     int width = size.x, height = size.y;
     int ox = pos.x, oy = pos.y;
     int rwidth = width, rheight = height;
@@ -902,6 +903,25 @@ Rectangle PlotScatter_with_clusters(const Dataset ds, int col_x, int col_y, int 
         int px = ox + (int)(x * xzoom);
         int py = oy + rheight - (int)(y * yzoom);
         DrawCircle(px, py, 3, c);
+    }
+    // draw cluster centroids
+    if (clus != NULL && clus_count > 0) {
+        for (int i = 0; i < clus_count; i++) {
+            double x = clus[i].x;
+            double y = clus[i].y;
+
+            // Use the SAME transformation logic as the data points
+            // Ensure we use the same 'xmax' and 'ymax' logic (xrange starting at 0.0)
+            int px = ox + (int)(x * xzoom);
+            int py = oy + rheight - (int)(y * yzoom);
+
+            // Draw a larger circle for the centroid
+            Color centroid_color = colors[i]; // Use the same color as the cluster
+            DrawCircle(px, py, 6, centroid_color);
+            
+            // Optional: Draw a black border to make it stand out
+            DrawCircleLines(px, py, 12, BLACK); 
+        }
     }
 
     return (Rectangle) {ox, oy, rwidth, rheight};

@@ -10,7 +10,7 @@
 
 // LVector2 data;
 
-const int maxcount = 1000;
+const int knn_maxcount = 1000;
 
 size_t readcsv_2d(const char* filename,LVector2* databuf) {
     FILE* file = fopen(filename, "r");
@@ -24,7 +24,7 @@ size_t readcsv_2d(const char* filename,LVector2* databuf) {
     double study_hours,attendance,sleep_hours,internet_usage,assignments_completed,previous_score,exam_score;
     char placement_status[16];
     size_t i = 0;
-    while(!feof(file) && i < maxcount) {
+    while(!feof(file) && i < knn_maxcount) {
         if (fgets(linebuf, sizeof(linebuf), file) == NULL) {
             break;
         }
@@ -69,7 +69,7 @@ size_t readcsv_knndataset(const char* filename,knndataset* databuf) {
     char label_str[32];
 
     size_t i = 0;
-    while(!feof(file) && i < maxcount) {
+    while(!feof(file) && i < knn_maxcount) {
         if (fgets(linebuf, sizeof(linebuf), file) == NULL) {
             break;
         }
@@ -154,7 +154,7 @@ Label iLabel_to_label(const int ilab, const iLabels ilabs, const Labels labels) 
 // }
 
 int main() {
-    // data.vector = (Vec2*) calloc(maxcount, sizeof(Vec2));
+    // data.vector = (Vec2*) calloc(knn_maxcount, sizeof(Vec2));
 
     // if (data.vector==NULL) {
     //     printf("error to malloc for store data in mem!|n");
@@ -168,7 +168,7 @@ int main() {
         (Label*) calloc(label_count, sizeof(Label))
     };
 
-    dataset.data = (PointNd_ilabeled*) calloc(maxcount, sizeof(PointNd_ilabeled));
+    dataset.data = (PointNd_ilabeled*) calloc(knn_maxcount, sizeof(PointNd_ilabeled));
     // // init the dataset.data[i] ,which is PointNd_ilabeled
     // for (size_t i=0;i<dataset.len;i++) {
     //     dataset.data[i].point.corrod = (double*) calloc(3, sizeof(double));

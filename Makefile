@@ -5,15 +5,15 @@ CFLAGS=-O1 -I./tinyfiledialogs -I./include -I./utils
 LDFLAGS=-L. -Llib 
 LDLIBS= -lraylib -lgdi32 -lwinmm -lComdlg32 -lOle32 -lm
 
-.PHONY: lr mtest knn mystd clean kmeans km or
+.PHONY: lr mtest knn mystd clean kmeans km op
 
-all: lr mtest knn kmeans day1_main mystd or
+all: lr mtest knn kmeans day1_main mystd op
 	@echo
 	@echo "# build all"
 
 
 
-lr: a lrmd lr_test teacher_LR
+lr: a lrmd lr_test teacher_LR alr blr
 	@echo
 	@echo "# build test code for lr"
 
@@ -26,14 +26,21 @@ lrmd: lrmd.c utils/matrix.c utils/matrix.h
 lr_test: lr_test.c utils/smath.c utils/smath.h utils/dataset.c utils/dataset.h utils/plot.c utils/plot.h
 	$(CC) -o lr_test lr_test.c $(CFLAGS) utils/smath.c utils/dataset.c utils/matrix.c utils/plot.c $(LDFLAGS) $(LDLIBS)
 
+alr: alr.c utils/smath.c utils/smath.h utils/dataset.c utils/dataset.h utils/plot.c utils/plot.h
+	$(CC) -o alr alr.c $(CFLAGS) utils/smath.c utils/dataset.c utils/matrix.c utils/plot.c $(LDFLAGS) $(LDLIBS)
+
+blr: blr.c utils/smath.c utils/smath.h utils/dataset.c utils/dataset.h utils/plot.c utils/plot.h
+	$(CC) -o blr blr.c $(CFLAGS) utils/smath.c utils/dataset.c utils/matrix.c utils/plot.c $(LDFLAGS) $(LDLIBS)
+
 teacher_LR: libtinyfiledialogs LR.cpp
 	$(CXX) -o LR LR.cpp $(CFLAGS) $(LDFLAGS) -ltinyfiledialogs $(LDLIBS)
 
 lr_clean:
 	rm a.exe
 	rm lrmd.exe
-	rm lr_test.exe
 	rm LR.exe
+	rm alr.exe
+	rm blr.exe
 
 
 
@@ -55,7 +62,7 @@ asd: asd.c
 asd_clean:
 	rm asd.exe
 
-knn: aknn bknn cknn dknn
+knn: aknn bknn cknn dknn eknn
 	@echo
 	@echo "# build test code for knn"
 
@@ -71,21 +78,27 @@ cknn: cknn.c utils/smath.c utils/smath.h utils/dataset.c utils/dataset.h utils/p
 dknn: dknn.c utils/smath.c utils/smath.h utils/dataset.c utils/dataset.h utils/plot.c utils/plot.h utils/matrix.c utils/matrix.h utils/geometry.c utils/geometry.h
 	$(CC) -o dknn dknn.c $(CFLAGS) utils/smath.c utils/dataset.c utils/plot.c utils/matrix.c  utils/geometry.c $(LDFLAGS) $(LDLIBS)
 
+eknn: eknn.c utils/smath.c utils/smath.h utils/dataset.c utils/dataset.h utils/plot.c utils/plot.h utils/matrix.c utils/matrix.h utils/geometry.c utils/geometry.h
+	$(CC) -o eknn eknn.c $(CFLAGS) utils/smath.c utils/dataset.c utils/plot.c utils/matrix.c  utils/geometry.c $(LDFLAGS) $(LDLIBS)
 
 knn_clean:
 	rm aknn.exe
 	rm bknn.exe
 	rm cknn.exe
 	rm dknn.exe
+	rm eknn.exe
 
 km: kmeans
 
-kmeans: akmeans
+kmeans: akmeans bkmeans
 	@echo
 	@echo "# build test code for kmeans"
 
 akmeans: akmeans.c utils/smath.c utils/smath.h utils/dataset.c utils/dataset.h utils/plot.c utils/plot.h utils/geometry.c utils/geometry.h
 	$(CC) -o akmeans akmeans.c $(CFLAGS) utils/smath.c utils/dataset.c utils/plot.c utils/matrix.c utils/geometry.c $(LDFLAGS) $(LDLIBS)
+
+bkmeans: bkmeans.c utils/smath.c utils/smath.h utils/dataset.c utils/dataset.h utils/plot.c utils/plot.h utils/geometry.c utils/geometry.h
+	$(CC) -o bkmeans bkmeans.c $(CFLAGS) utils/smath.c utils/dataset.c utils/plot.c utils/matrix.c utils/geometry.c $(LDFLAGS) $(LDLIBS)
 
 
 kmeans_clean:
@@ -156,3 +169,10 @@ clean: lr_clean games_clean knn_clean kmeans_clean mtest_clean mystd_clean ourpr
 # 	rm *.exe
 # 	rm *.a
 # 	rm *.o
+
+
+abc: abc/main.c utils/smath.c utils/smath.h utils/dataset.c utils/dataset.h utils/plot.c utils/plot.h utils/matrix.c utils/matrix.h utils/geometry.c utils/geometry.h
+	$(CC) -o abc/main abc/main.c $(CFLAGS) utils/smath.c utils/dataset.c utils/matrix.c utils/plot.c utils/geometry.c $(LDFLAGS) $(LDLIBS)
+
+abc_clean:
+	rm abc/main.exe

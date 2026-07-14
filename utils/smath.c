@@ -1,6 +1,4 @@
-#include <float.h>
 #include <math.h>
-#include <stddef.h>
 #include <stdlib.h>
 
 #include "smath.h"
@@ -477,3 +475,4 @@ void show_linear_2d_model_info(const linear_2d_model model) {
 }
 
 // end for linar 2D model
+

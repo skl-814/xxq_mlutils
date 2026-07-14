@@ -8,7 +8,7 @@
 
 LVector2 data;
 
-const int maxcount = 1000;
+const int knn_maxcount = 1000;
 
 size_t readcsv_2d(const char* filename,LVector2* databuf) {
     FILE* file = fopen(filename, "r");
@@ -22,7 +22,7 @@ size_t readcsv_2d(const char* filename,LVector2* databuf) {
     double study_hours,attendance,sleep_hours,internet_usage,assignments_completed,previous_score,exam_score;
     char placement_status[16];
     size_t i = 0;
-    while(!feof(file) && i < maxcount) {
+    while(!feof(file) && i < knn_maxcount) {
         if (fgets(linebuf, sizeof(linebuf), file) == NULL) {
             break;
         }
@@ -48,7 +48,7 @@ size_t readcsv_2d(const char* filename,LVector2* databuf) {
 }
 
 int main() {
-    data.vector = (Vec2*) calloc(maxcount, sizeof(Vec2));
+    data.vector = (Vec2*) calloc(knn_maxcount, sizeof(Vec2));
 
     if (data.vector==NULL) {
         printf("error to malloc for store data in mem!|n");

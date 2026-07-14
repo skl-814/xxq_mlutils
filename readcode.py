@@ -3,7 +3,7 @@ import os,sys
 
 wd = pathlib.Path("./")
 script_path = pathlib.Path(__file__).resolve()
-ignore_names = {"include", "lib", "tinyfiledialogs"}
+ignore_names = {"include", "lib", "tinyfiledialogs", ".git", ".github"}
 
 
 def get_fnl(path: pathlib.Path) -> list[pathlib.Path]:

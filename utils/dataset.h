@@ -77,6 +77,7 @@ typedef struct {
         int* y_class;
     } target;
     LabelTable labtable;
+    bool normized;
 
 } Dataset;
 
@@ -96,4 +97,34 @@ int Label_encode_str(const char* label, const LabelTable labtable);
 
 Dataset* Dataset_init(Dataset* ds, const Mshape shape, const TaskType task, const LabelTable labtable);
 void Dataset_free(Dataset* ds);
+
+void Dataset_copy(const Dataset src, Dataset* dst);
+void Dataset_copy2(const Dataset src, Dataset* dst);
+
 size_t Dataset_to_vLVector2(const Dataset ds, LVector2 lvec);
+
+
+// normalization for dataset
+
+// Z-score 
+
+typedef struct {
+    double ave; // average
+    double var; // variance
+    double stdvar; // standard deviation
+} row_statistics_info;
+
+typedef struct {
+    str norm_type;
+    int norm_type_id;
+    row_statistics_info *_info;
+    size_t _info_count;
+
+} norm_info;
+
+int Dataset_norm_Zscore(Dataset* ds, norm_info nconf);
+int Dataset_denorm_Zscore(Dataset* ds, norm_info nconf);
+
+// datset split for train and test
+
+int Dataset_split(const Dataset ds, Dataset* ds_train, Dataset* ds_test, const double test_size, const int rseed);

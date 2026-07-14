@@ -26,5 +26,5 @@ Rectangle PlotScatter_with_color(const LVector2 data, const iVec2 pos, const iVe
 
 void PlotScatter_with_2d_linear_model_pred(const linear_2d_model model, const LVector2 data, const iVec2 pos, const iVec2 size, const char* title, const char* xtitle, const char* ytitle, Uiconfig uiconf);
 
-// Add this to the end of plot.h
-Rectangle PlotScatter_with_clusters(const Dataset ds, int col_x, int col_y, int col_label, const iVec2 pos, const iVec2 size, const char* title, const char* xtitle, const char* ytitle, Uiconfig uiconf, const Color* colors, int num_colors);
+// this ver is created by chatglm based on PlotScatter_nocut_with_color()
+Rectangle PlotScatter_with_clusters(const Dataset ds, int col_x, int col_y, int col_label, const iVec2 pos, const iVec2 size, const char* title, const char* xtitle, const char* ytitle, Uiconfig uiconf, const Color* colors, int num_colors, const Point2d* clus, const int clus_count);

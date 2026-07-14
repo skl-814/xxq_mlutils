@@ -10,7 +10,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-const int maxcount = 150;
+const int knn_maxcount = 150;
 
 
 // note: need provide a inited dataset with labelTable given
@@ -32,7 +32,7 @@ size_t readcsv_knndataset(const char* filename, Dataset* dataset) {
 
     size_t i = 0;
     double data_arr[dim];
-    while(!feof(file) && i < maxcount) {
+    while(!feof(file) && i < knn_maxcount) {
         if (fgets(linebuf, sizeof(linebuf), file) == NULL) {
             break;
         }
@@ -204,7 +204,7 @@ int main() {
     
     Dataset ds = {0};
 
-    Dataset* ds_ptr = Dataset_init(&ds, (Mshape) {maxcount, dim}, TASK_CLASSIFICATION, labtable);
+    Dataset* ds_ptr = Dataset_init(&ds, (Mshape) {knn_maxcount, dim}, TASK_CLASSIFICATION, labtable);
     if (ds_ptr==NULL) {
         printf("Debug: failed to init Dataset,likely to be a memory issue. exit\n");
         return 0;

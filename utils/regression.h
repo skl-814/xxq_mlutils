@@ -28,6 +28,8 @@ typedef struct {
     model_evaluation evaluation;
 } linear_Nd_model;
 
+int sign(const double x);
+
 // loss func for data
 
 double fn_loss_j_VecN(const VecN src, const VecN preds);
@@ -46,7 +48,5 @@ size_t pred_nd_linear_batch_vMatrix_arr(const linear_Nd_model model, const vMatr
 
 // for non linear unitiary model
 // pred
-double pred_nd_unitary_vecn(const unitary_Nd_model model, const VecN inputs);
-double pred_nd_unitary_arr(const unitary_Nd_model model, const double* inputs, const size_t count);
-size_t pred_nd_unitary_batch_arr_arr(const unitary_Nd_model model, const double** inputs, const size_t count, double* output);
-
+double pred_nd_unitary(const unitary_Nd_model model, const double x);
+size_t pred_nd_unitary_batch_arr_arr(const unitary_Nd_model model, const double* inputs, const size_t count, double* output);

@@ -1,7 +1,6 @@
 #include "dataset.h"
-#include "matrix.h"
-#include "smath.h"
 #include "random.h"
+#include "smath.h"
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -59,6 +58,9 @@ LabelTable* LabelTable_init(LabelTable* labtable, const int* indexs, const str* 
         str* sptr = (str*) calloc(count, sizeof(str));
         labtable->indexs = iptr;
         labtable->Labels = sptr;
+        if (iptr==NULL||sptr==NULL) {
+            return NULL;
+        }
 
         // for (size_t i=0;i<count;i++) {
         //     labtable->indexs[i] = indexs[i];
@@ -93,13 +95,13 @@ void LabelTable_free2(LabelTable* labtable) {
 void LabelTable_copy(const LabelTable src, LabelTable* dst) {
     dst->len = src.len;
     memcpy(dst->indexs,src.indexs, src.len* sizeof(int));
-    memcpy(dst->Labels, src.Labels, src.len* sizeof(str*));
+    memcpy(dst->Labels, src.Labels, src.len* sizeof(str));
 }
 
 // decode iLabel(index (int) of Label (str)) to Label name
 // return "Unknown" if not found
 str Label_decode(const int ilab, const LabelTable labtable) {
-    char failed_label[] = "Unknown";
+    static char failed_label[] = "Unknown";
 
     if (labtable.len==0) {
         printf("Debug: get empty labtable\n");
@@ -168,9 +170,9 @@ Dataset* Dataset_init(Dataset* ds, const Mshape shape, const TaskType task, cons
     ds->task = task;
 
     if (task==TASK_REGRESSION) {
-        ds->target.y_reg = (double*) calloc(shape.rows, sizeof(double));
+        ds->target.y_reg = (double*) calloc(shape.lines, sizeof(double));
     } else if (task==TASK_CLASSIFICATION) {
-        ds->target.y_class = (int*) calloc(shape.rows, sizeof(int));
+        ds->target.y_class = (int*) calloc(shape.lines, sizeof(int));
     } else if (task == TASK_UNLABELED) {
         ; // pass,do nothing
     } else {
@@ -206,7 +208,7 @@ void Dataset_copy(const Dataset src, Dataset* dst) {
     if (src.task==TASK_REGRESSION) {
         memcpy(dst->target.y_reg, src.target.y_reg, src.data.shape.lines* sizeof(double));
     } else if(src.task==TASK_CLASSIFICATION) {
-        memcpy(dst->target.y_class, src.target.y_class, src.data.shape.lines* sizeof(double));
+        memcpy(dst->target.y_class, src.target.y_class, src.data.shape.lines* sizeof(int));
     } else if (src.task==TASK_UNLABELED) {
         ; // pass
     } else {
@@ -224,7 +226,7 @@ void Dataset_copy2(const Dataset src, Dataset* dst) {
     if (src.task==TASK_REGRESSION) {
         memcpy(dst->target.y_reg, src.target.y_reg, src.data.shape.lines* sizeof(double));
     } else if(src.task==TASK_CLASSIFICATION) {
-        memcpy(dst->target.y_class, src.target.y_class, src.data.shape.lines* sizeof(double));
+        memcpy(dst->target.y_class, src.target.y_class, src.data.shape.lines* sizeof(int));
     } else if (src.task==TASK_UNLABELED) {
         ; // pass
     } else {
@@ -261,16 +263,16 @@ int Dataset_norm_Zscore(Dataset* ds, norm_info nconf) {
             double var = vMatrix_variance_row(*m, j);
             
             // store info if need denormalize
-            nconf._info->ave = ave;
-            nconf._info->stdvar = stdvar;
-            nconf._info->var = var;
+            nconf._info[j].ave = ave;
+            nconf._info[j].stdvar = stdvar;
+            nconf._info[j].var = var;
 
             // set all the row to 0 if stdvar is 0
             if (stdvar<1e-12) {
                 for (size_t i=0;i<m->shape.lines;i++) {
                     m->data[m->shape.rows*i + j] = 0;
                 }
-                return 0;
+                continue;
             }
 
             for (size_t i=0;i<m->shape.lines;i++) {
@@ -301,8 +303,8 @@ int Dataset_denorm_Zscore(Dataset* ds, norm_info nconf) {
         vMatrix* m = &ds->data;
         for (size_t j=0;j<m->shape.rows;j++) {
             // each row
-            double ave = nconf._info->ave;
-            double stdvar  = nconf._info->stdvar;
+            double ave = nconf._info[j].ave;
+            double stdvar  = nconf._info[j].stdvar;
 
             // set all the row to 0 if stdvar is 0
             if (stdvar<1e-12) {
@@ -350,25 +352,52 @@ int Dataset_split(const Dataset ds, Dataset* ds_train, Dataset* ds_test, const d
     // assign for the ds_train
     for (size_t i=0;i<train_len;i++) {
         // get random line
-        size_t id = randsize_t(0, ds.data.shape.lines);
-        if (!ids[id]) {
-            // assign value for each row
-            for (size_t j=0;j<ds.data.shape.rows;j++) {
-                ds_train->data.data[ds_train->data.shape.rows*i + j] = ds.data.data[ds.data.shape.rows*i + j];
-            }
-            ids[id] = true;
+        size_t id;
+        do {
+            id = randsize_t(0, ds.data.shape.lines);
+        } while (ids[id]);
+        
+        // assign value for each row
+        for (size_t j=0;j<ds.data.shape.rows;j++) {
+            ds_train->data.data[ds_train->data.shape.rows*i + j] = ds.data.data[ds.data.shape.rows*id + j];
         }
+        ids[id] = true;
+
+        // copy ds.target
+        if (ds.task==TASK_CLASSIFICATION) {
+            ds_train->target.y_class[i] = ds.target.y_class[id];
+        } else if (ds.task==TASK_REGRESSION) {
+            ds_train->target.y_reg[i] = ds.target.y_reg[id];
+        } else if (ds.task==TASK_UNLABELED) {
+            ; // pass
+        } else {
+            printf("Warning: this task type haven't have implement yet!\n");
+        }
+        
     }
     // assign for the ds_test
     for (size_t i=0;i<test_len;i++) {
         // get random line
-        size_t id = randsize_t(0, ds.data.shape.lines);
-        if (!ids[id]) {
-            // assign value for each row
-            for (size_t j=0;j<ds.data.shape.rows;j++) {
-                ds_test->data.data[ds_test->data.shape.rows*i + j] = ds.data.data[ds.data.shape.rows*i + j];
-            }
-            ids[id] = true;
+        size_t id;
+        do {
+            id = randsize_t(0, ds.data.shape.lines);
+        } while (ids[id]);
+
+        // assign value for each row
+        for (size_t j=0;j<ds.data.shape.rows;j++) {
+            ds_test->data.data[ds_test->data.shape.rows*i + j] = ds.data.data[ds.data.shape.rows*id + j];
+        }
+        ids[id] = true;
+        
+        // copy ds.target
+        if (ds.task==TASK_CLASSIFICATION) {
+            ds_test->target.y_class[i] = ds.target.y_class[id];
+        } else if (ds.task==TASK_REGRESSION) {
+            ds_test->target.y_reg[i] = ds.target.y_reg[id];
+        } else if (ds.task==TASK_UNLABELED) {
+            ; // pass
+        } else {
+            printf("Warning: this task type haven't have implement yet!\n");
         }
     }
     return 0;

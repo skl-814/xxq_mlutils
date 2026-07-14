@@ -1,7 +1,5 @@
-#include <corecrt.h>
 #include <float.h>
 #include <math.h>
-#include <stddef.h>
 #include <stdlib.h>
 #include <stdio.h>
 #include <string.h>
@@ -56,7 +54,7 @@ double vMatrix_get(const vMatrix m, const Mposition pos) {
 
 double* vMatrix_getline_arr(const vMatrix m, size_t line) {
     if (line<m.shape.lines) {
-        return m.data + m.shape.lines*line;
+        return m.data + m.shape.rows*line;
     }
     printf("Debug: the acquired line=%zu is out of range\n", line);
 
@@ -68,7 +66,7 @@ vVecN vMatrix_getline(const vMatrix m, size_t line) {
     if (line<m.shape.lines) {
         return (vVecN) {
             m.shape.rows,
-            m.data + m.shape.lines*line,
+            m.data + m.shape.rows*line,
         };
             //m.data + m.shape.lines*line
 
@@ -91,7 +89,7 @@ double* vMatrix_getrow_arr(const vMatrix m, size_t row) {
             return NULL;
         }
         for (size_t i=0;i<m.shape.lines;i++) {
-            arr[i] = m.data[m.shape.rows*i + i];
+            arr[i] = m.data[m.shape.rows*i + row];
         }
         return arr;
     }
@@ -112,7 +110,7 @@ VecN vMatrix_getrow(const vMatrix m, size_t row) {
             };
         }
         for (size_t i=0;i<m.shape.lines;i++) {
-            arr[i] = m.data[m.shape.rows*i + i];
+            arr[i] = m.data[m.shape.rows*i + row];
         }
         return (VecN) {
             m.shape.lines,
@@ -352,7 +350,7 @@ vMatrix* vMatrix_add_rt(const vMatrix ma, const vMatrix mb) {
 
 // return 0 if succeed, 1 if m and rt have different shape, -1 for others,like rt == NULL
 int vMatrix_scalar_mul(const vMatrix m, const double scalar, vMatrix* rt) {
-    if ( Mshape_eq(m.shape, rt->shape) && rt!=NULL ) {
+    if ( rt!=NULL && Mshape_eq(m.shape, rt->shape) ) {
         for (size_t i=0;i<m.shape.lines;i++) {
             for (size_t j=0;j<m.shape.rows;j++) {
                 rt->data[m.shape.rows*i + j] = scalar * m.data[m.shape.rows*i + j];
@@ -413,13 +411,13 @@ int vMatrix_mul(const vMatrix ma, const vMatrix mb, vMatrix* mc) {
 
     size_t counter = 0;
     if (ma.shape.lines==mb.shape.rows) {
-        const vMatrix* m1 = &ma;
-        const vMatrix* m2 = &mb;
+        m1 = &ma;
+        m2 = &mb;
 
         counter = ma.shape.lines;
     } else if (mb.shape.lines==ma.shape.rows) {
-        const vMatrix* m1 = &mb;
-        const vMatrix* m2 = &ma;
+        m1 = &mb;
+        m2 = &ma;
 
         counter = mb.shape.lines;
     } else {
@@ -449,13 +447,13 @@ vMatrix* vMatrix_mul_rt(const vMatrix ma, const vMatrix mb) {
 
     size_t counter = 0;
     if (ma.shape.lines==mb.shape.rows) {
-        const vMatrix* m1 = &ma;
-        const vMatrix* m2 = &mb;
+        m1 = &ma;
+        m2 = &mb;
 
         counter = ma.shape.lines;
     } else if (mb.shape.lines==ma.shape.rows) {
-        const vMatrix* m1 = &mb;
-        const vMatrix* m2 = &ma;
+        m1 = &mb;
+        m2 = &ma;
 
         counter = mb.shape.lines;
     } else {
@@ -463,7 +461,11 @@ vMatrix* vMatrix_mul_rt(const vMatrix ma, const vMatrix mb) {
         return NULL;
     }
 
-    vMatrix* mc;
+    vMatrix* mc = (vMatrix*) malloc(sizeof(vMatrix));
+    if (mc==NULL) {
+        printf("Debug: error to malloc for the result vMatrix,likely to be malloc failed\n");
+        return NULL;
+    }
     vMatrix_init(mc, (Mshape) {m2->shape.lines, m1->shape.rows});
 
     if (mc->data==NULL) {
@@ -515,9 +517,13 @@ int vMatrix_apply_elementwise(const vMatrix m, vMatrix* rt, double(*func)(double
 // return 0 if succeed, 1 if the shape of m and rt is different
 vMatrix* vMatrix_apply_elementwise_rt(const vMatrix m, double(*func)(double) ) {
     vMatrix* rt = (vMatrix*) malloc(sizeof(vMatrix));
-    vMatrix_init(rt, m.shape);
     if (rt==NULL) {
         printf("Debug: error to init the result vMatrix,likely to be calloc failed\n");
+        return NULL;
+    }
+    vMatrix_init(rt, m.shape);
+    if (rt->data==NULL) {
+        free(rt);
         return NULL;
     }
     if(Mshape_eq(m.shape, rt->shape)) {
@@ -526,9 +532,9 @@ vMatrix* vMatrix_apply_elementwise_rt(const vMatrix m, double(*func)(double) ) {
                 rt->data[m.shape.rows*i + j] = func( m.data[m.shape.rows*i + j] );
             }
         } 
-        return NULL;
+        return rt;
     }
-    return rt;
+    return NULL;
 }
 
 double vMatrix_sum(const vMatrix m) {
@@ -556,11 +562,10 @@ double vMatrix_ave_row(const vMatrix m, const size_t row) {
 }
 
 Vec2 vMatrix_minmax_row(const vMatrix m, const size_t row) {
-    double min = -DBL_MAX;
-    double max  = DBL_MAX;
-    double tmp = 0.0;
+    double min = DBL_MAX;
+    double max = -DBL_MAX;
     for (size_t i=0;i<m.shape.lines;i++) {
-        tmp = m.data[m.shape.rows*i + row]>max;
+        double tmp = m.data[m.shape.rows*i + row];
         if (tmp>max) {
             max = tmp;
         }
@@ -583,7 +588,7 @@ double vMatrix_variance_row(const vMatrix m, const size_t row) {
     return sum / m.shape.lines;
 }
 double vMatrix_std_deviation_row(const vMatrix m, const size_t row) {
-    return sqrt(vMatrix_std_deviation_row(m, row));
+    return sqrt(vMatrix_variance_row(m, row));
 }
 
 // return the sum of a line of a vMatrix
@@ -624,32 +629,31 @@ size_t vMatrix_norm_Zscore_row_arr(const vMatrix m, double* rt, const size_t row
 }
 
 // norm a row of a vMatrix
-// return 0 if succeeded, 1 if the vec.dimension and m.shape.lines os different
+// return 0 if succeeded, 1 if the vec.dimension and m.shape.lines os different, -1 if calloc failed
 int vMatrix_norm_Zscore_row_vecn(const vMatrix m, VecN* vec, const size_t row) {
     if (vec->dimension == m.shape.lines) {
 
         vec->vector = (double*) calloc(m.shape.lines, sizeof(double));
         if (vec->vector==NULL) {
-            printf("Debug: error to init the result vMatrix,likely to be calloc failed\n");
-            return 0;
+            printf("Debug: error to init the result vector,likely to be calloc failed\n");
+            return -1;
         }
 
         double ave = vMatrix_ave_row(m, row);
         double stdvar = vMatrix_std_deviation_row(m, row);
 
-        size_t i=0;
         if (stdvar<1e-12) { // the std is 0,set data as all 0
-            for (;i<m.shape.lines;i++) {
+            for (size_t i=0;i<m.shape.lines;i++) {
                 vec->vector[i] = 0.0;
             }
-            return i; // should be m.shape.lines
+            return 0; // should be m.shape.lines
             
         }
 
-        for (i=0;i<m.shape.lines;i++) {
+        for (size_t i=0;i<m.shape.lines;i++) {
             vec->vector[i] = (m.data[m.shape.rows*i + row] - ave) / stdvar;
         }
-        return i;
+        return 0;
     } else {
         return 1;
     }
@@ -697,7 +701,7 @@ int vMatrix_norm_Zscore_batch_vMatrix(const vMatrix m, vMatrix* rt) {
                 for (size_t i=0;i<m.shape.lines;i++) {
                     rt->data[m.shape.rows*i + j] = 0;
                 }
-                return 0;
+                continue;
             }
 
             for (size_t i=0;i<m.shape.lines;i++) {
@@ -722,7 +726,7 @@ int vMatrix_norm_Zscore_batch_self(vMatrix* m) {
             for (size_t i=0;i<m->shape.lines;i++) {
                 m->data[m->shape.rows*i + j] = 0;
             }
-            return 0;
+            continue;
         }
 
         for (size_t i=0;i<m->shape.lines;i++) {

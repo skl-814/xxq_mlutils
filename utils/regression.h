@@ -2,7 +2,7 @@
 
 #include "smath.h"
 #include "matrix.h"
-
+#include "dataset.h"
 
 
 typedef struct {
@@ -50,3 +50,12 @@ size_t pred_nd_linear_batch_vMatrix_arr(const linear_Nd_model model, const vMatr
 // pred
 double pred_nd_unitary(const unitary_Nd_model model, const double x);
 size_t pred_nd_unitary_batch_arr_arr(const unitary_Nd_model model, const double* inputs, const size_t count, double* output);
+
+// for lasso reg,elatic net reg
+
+double soft_threshhloding(const double zeta, const double gamma);
+
+void lasso_corrod_drop_iter(linear_Nd_model* model, const Dataset ds,const double learn_rate, const double lambda);
+void elasticNet_corrod_drop_iter(linear_Nd_model* model, const Dataset ds, const double lambda, const double alpha);
+
+void show_linear_Nd_model(const linear_Nd_model model);

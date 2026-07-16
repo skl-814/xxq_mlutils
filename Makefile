@@ -23,14 +23,14 @@ a: a.c utils/smath.c utils/smath.h
 lrmd: lrmd.c utils/matrix.c utils/matrix.h
 	$(CC) -o lrmd lrmd.c $(CFLAGS) utils/smath.c $(LDFLAGS) $(LDLIBS)
 
-lr_test: lr_test.c utils/smath.c utils/smath.h utils/dataset.c utils/dataset.h utils/plot.c utils/plot.h
-	$(CC) -o lr_test lr_test.c $(CFLAGS) utils/smath.c utils/dataset.c utils/matrix.c utils/plot.c $(LDFLAGS) $(LDLIBS)
+lr_test: lr_test.c utils/smath.c utils/smath.h utils/dataset.c utils/random.h utils/random.c utils/dataset.h utils/plot.c utils/plot.h
+	$(CC) -o lr_test lr_test.c $(CFLAGS) utils/smath.c utils/dataset.c utils/random.c utils/matrix.c utils/plot.c $(LDFLAGS) $(LDLIBS)
 
-alr: alr.c utils/smath.c utils/smath.h utils/dataset.c utils/dataset.h utils/plot.c utils/plot.h
-	$(CC) -o alr alr.c $(CFLAGS) utils/smath.c utils/dataset.c utils/matrix.c utils/plot.c $(LDFLAGS) $(LDLIBS)
+alr: alr.c utils/smath.c utils/smath.h utils/dataset.c utils/random.h utils/random.c utils/dataset.h utils/plot.c utils/plot.h
+	$(CC) -o alr alr.c $(CFLAGS) utils/smath.c utils/dataset.c utils/random.c utils/matrix.c utils/plot.c $(LDFLAGS) $(LDLIBS)
 
-blr: blr.c utils/smath.c utils/smath.h utils/dataset.c utils/dataset.h utils/plot.c utils/plot.h
-	$(CC) -o blr blr.c $(CFLAGS) utils/smath.c utils/dataset.c utils/matrix.c utils/plot.c $(LDFLAGS) $(LDLIBS)
+blr: blr.c utils/smath.c utils/smath.h utils/dataset.c utils/random.h utils/random.c utils/dataset.h utils/plot.c utils/plot.h
+	$(CC) -o blr blr.c $(CFLAGS) utils/smath.c utils/dataset.c utils/random.c utils/matrix.c utils/plot.c $(LDFLAGS) $(LDLIBS)
 
 teacher_LR: libtinyfiledialogs LR.cpp
 	$(CXX) -o LR LR.cpp $(CFLAGS) $(LDFLAGS) -ltinyfiledialogs $(LDLIBS)
@@ -66,20 +66,20 @@ knn: aknn bknn cknn dknn eknn
 	@echo
 	@echo "# build test code for knn"
 
-aknn: aknn.c utils/smath.c utils/smath.h utils/dataset.c utils/dataset.h utils/plot.c utils/plot.h 
-	$(CC) -o aknn aknn.c $(CFLAGS) utils/smath.c utils/dataset.c utils/plot.c utils/matrix.c $(LDFLAGS) $(LDLIBS)
+aknn: aknn.c utils/smath.c utils/smath.h utils/dataset.c utils/random.h utils/random.c utils/dataset.h utils/plot.c utils/plot.h 
+	$(CC) -o aknn aknn.c $(CFLAGS) utils/smath.c utils/dataset.c utils/random.c utils/plot.c utils/matrix.c $(LDFLAGS) $(LDLIBS)
 
-bknn: bknn.c utils/smath.c utils/smath.h utils/dataset.c utils/dataset.h utils/plot.c utils/plot.h utils/knn.c utils/knn.h utils/geometry.c utils/geometry.h utils/util.c utils/util.h
-	$(CC) -o bknn bknn.c $(CFLAGS) utils/smath.c utils/dataset.c utils/plot.c utils/matrix.c utils/knn.c utils/geometry.c utils/util.c $(LDFLAGS) $(LDLIBS)
+bknn: bknn.c utils/smath.c utils/smath.h utils/dataset.c utils/random.h utils/random.c utils/random.h utils/dataset.h utils/plot.c utils/plot.h utils/knn.c utils/knn.h utils/geometry.c utils/geometry.h utils/util.c utils/util.h
+	$(CC) -o bknn bknn.c $(CFLAGS) utils/smath.c utils/dataset.c utils/random.c utils/plot.c utils/matrix.c utils/knn.c utils/geometry.c utils/util.c $(LDFLAGS) $(LDLIBS)
 
-cknn: cknn.c utils/smath.c utils/smath.h utils/dataset.c utils/dataset.h utils/plot.c utils/plot.h utils/matrix.c utils/matrix.h utils/geometry.c utils/geometry.h
-	$(CC) -o cknn cknn.c $(CFLAGS) utils/smath.c utils/dataset.c utils/plot.c utils/matrix.c  utils/geometry.c $(LDFLAGS) $(LDLIBS)
+cknn: cknn.c utils/smath.c utils/smath.h utils/dataset.c utils/random.h utils/random.c utils/dataset.h utils/plot.c utils/plot.h utils/matrix.c utils/matrix.h utils/geometry.c utils/geometry.h
+	$(CC) -o cknn cknn.c $(CFLAGS) utils/smath.c utils/dataset.c utils/random.c utils/plot.c utils/matrix.c  utils/geometry.c $(LDFLAGS) $(LDLIBS)
 
-dknn: dknn.c utils/smath.c utils/smath.h utils/dataset.c utils/dataset.h utils/plot.c utils/plot.h utils/matrix.c utils/matrix.h utils/geometry.c utils/geometry.h
-	$(CC) -o dknn dknn.c $(CFLAGS) utils/smath.c utils/dataset.c utils/plot.c utils/matrix.c  utils/geometry.c $(LDFLAGS) $(LDLIBS)
+dknn: dknn.c utils/smath.c utils/smath.h utils/dataset.c utils/random.h utils/random.c utils/dataset.h utils/plot.c utils/plot.h utils/matrix.c utils/matrix.h utils/geometry.c utils/geometry.h
+	$(CC) -o dknn dknn.c $(CFLAGS) utils/smath.c utils/dataset.c utils/random.c utils/plot.c utils/matrix.c  utils/geometry.c $(LDFLAGS) $(LDLIBS)
 
-eknn: eknn.c utils/smath.c utils/smath.h utils/dataset.c utils/dataset.h utils/plot.c utils/plot.h utils/matrix.c utils/matrix.h utils/geometry.c utils/geometry.h
-	$(CC) -o eknn eknn.c $(CFLAGS) utils/smath.c utils/dataset.c utils/plot.c utils/matrix.c  utils/geometry.c $(LDFLAGS) $(LDLIBS)
+eknn: eknn.c utils/smath.c utils/smath.h utils/dataset.c utils/random.h utils/random.c utils/dataset.h utils/plot.c utils/plot.h utils/matrix.c utils/matrix.h utils/geometry.c utils/geometry.h
+	$(CC) -o eknn eknn.c $(CFLAGS) utils/smath.c utils/dataset.c utils/random.c utils/plot.c utils/matrix.c  utils/geometry.c $(LDFLAGS) $(LDLIBS)
 
 knn_clean:
 	rm aknn.exe
@@ -94,11 +94,11 @@ kmeans: akmeans bkmeans
 	@echo
 	@echo "# build test code for kmeans"
 
-akmeans: akmeans.c utils/smath.c utils/smath.h utils/dataset.c utils/dataset.h utils/plot.c utils/plot.h utils/geometry.c utils/geometry.h
-	$(CC) -o akmeans akmeans.c $(CFLAGS) utils/smath.c utils/dataset.c utils/plot.c utils/matrix.c utils/geometry.c $(LDFLAGS) $(LDLIBS)
+akmeans: akmeans.c utils/smath.c utils/smath.h utils/dataset.c utils/random.h utils/random.c utils/dataset.h utils/plot.c utils/plot.h utils/geometry.c utils/geometry.h
+	$(CC) -o akmeans akmeans.c $(CFLAGS) utils/smath.c utils/dataset.c utils/random.c utils/plot.c utils/matrix.c utils/geometry.c $(LDFLAGS) $(LDLIBS)
 
-bkmeans: bkmeans.c utils/smath.c utils/smath.h utils/dataset.c utils/dataset.h utils/plot.c utils/plot.h utils/geometry.c utils/geometry.h
-	$(CC) -o bkmeans bkmeans.c $(CFLAGS) utils/smath.c utils/dataset.c utils/plot.c utils/matrix.c utils/geometry.c $(LDFLAGS) $(LDLIBS)
+bkmeans: bkmeans.c utils/smath.c utils/smath.h utils/dataset.c utils/random.c utils/dataset.h utils/plot.c utils/plot.h utils/geometry.c utils/geometry.h
+	$(CC) -o bkmeans bkmeans.c $(CFLAGS) utils/smath.c utils/dataset.c utils/random.c utils/plot.c utils/matrix.c utils/geometry.c $(LDFLAGS) $(LDLIBS)
 
 
 kmeans_clean:
@@ -128,15 +128,19 @@ mtest_clean:
 op: ourproj
 	@echo
 
-ourproj: proj_a
+ourproj: proj_a proj_b
 	@echo
 	@echo "build our proj"
 
 proj_a: ourproj/a.c utils/smath.c utils/smath.h utils/regression.c utils/regression.h
-	$(CC) ourproj/a.c -o opa $(CFLAGS) utils/regression.c utils/smath.c utils/matrix.c utils/geometry.c $(LDFLAGS) $(LDLIBS)
+	$(CC) ourproj/a.c -o ourproj/opa $(CFLAGS) utils/regression.c utils/smath.c utils/matrix.c utils/geometry.c $(LDFLAGS) $(LDLIBS)
+
+proj_b: ourproj/b.c utils/smath.c utils/smath.h utils/regression.c utils/regression.h
+	$(CC) ourproj/b.c -o ourproj/opb $(CFLAGS) utils/dataset.c utils/random.c utils/regression.c utils/smath.c utils/matrix.c utils/geometry.c $(LDFLAGS) $(LDLIBS)
 
 ourproj_clean:
-	rm opa.exe
+	rm ourproj/opa.exe
+	rm ourproj/opb.exe
 
 
 libtinyfiledialogs: tinyfiledialogs/tinyfiledialogs.c
@@ -171,8 +175,8 @@ clean: lr_clean games_clean knn_clean kmeans_clean mtest_clean mystd_clean ourpr
 # 	rm *.o
 
 
-abc: abc/main.c utils/smath.c utils/smath.h utils/dataset.c utils/dataset.h utils/plot.c utils/plot.h utils/matrix.c utils/matrix.h utils/geometry.c utils/geometry.h
-	$(CC) -o abc/main abc/main.c $(CFLAGS) utils/smath.c utils/dataset.c utils/matrix.c utils/plot.c utils/geometry.c $(LDFLAGS) $(LDLIBS)
+abc: abc/main.c utils/smath.c utils/smath.h utils/dataset.c utils/random.h utils/random.c utils/dataset.h utils/plot.c utils/plot.h utils/matrix.c utils/matrix.h utils/geometry.c utils/geometry.h
+	$(CC) -o abc/main abc/main.c $(CFLAGS) utils/smath.c utils/dataset.c utils/random.c utils/matrix.c utils/plot.c utils/geometry.c $(LDFLAGS) $(LDLIBS)
 
 abc_clean:
 	rm abc/main.exe

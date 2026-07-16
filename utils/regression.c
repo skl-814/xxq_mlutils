@@ -2,8 +2,6 @@
 
 #include "matrix.h"
 #include "smath.h"
-#include "dataset.h"
-#include <complex.h>
 #include <stdlib.h>
 
 int sign(const double x) {
@@ -80,7 +78,7 @@ void calc_Nd_linear_grad_loss_j_ridge(const linear_Nd_model* model, const size_t
 
             grad_k_tmp[0] += -err;
             for (size_t i=1;i<=model->para.degree;i++) {
-                double x = vMatrix_get(src, (Mposition) {j, i});
+                double x = vMatrix_get(src, (Mposition) {j, i-1});
 
                 grad_k_tmp[i] += -err * x;
             }
@@ -196,7 +194,7 @@ void lasso_corrod_drop_iter(linear_Nd_model* model, const Dataset ds,const doubl
         for (size_t j=0;j<n;j++) {
             // each line of a row corresponding to the model.para.k[i]
 
-            double xi = vMatrix_get(ds.data, (Mposition) {j, i});
+            double xi = vMatrix_get(ds.data, (Mposition) {j, i-1});
             sumrx += r[j] * xi;
             sumxx += xi * xi;
         }
@@ -207,7 +205,7 @@ void lasso_corrod_drop_iter(linear_Nd_model* model, const Dataset ds,const doubl
 
         // update r
         for (size_t j=0;j<n;j++) {
-            double xi = vMatrix_get(ds.data, (Mposition) {j, i});
+            double xi = vMatrix_get(ds.data, (Mposition) {j, i-1});
             r[j] -= a_new * xi;
         }
 
@@ -222,7 +220,7 @@ void lasso_corrod_drop_iter(linear_Nd_model* model, const Dataset ds,const doubl
     
 }
 
-void elasticNet_corrod_drop_iter(linear_Nd_model* model, const Dataset ds,const double learn_rate, const double lambda, const double alpha) {
+void elasticNet_corrod_drop_iter(linear_Nd_model* model, const Dataset ds, const double lambda, const double alpha) {
     const size_t n = ds.data.shape.lines;
     double r[n];
     for (size_t i=0;i<n;i++) {
@@ -238,7 +236,7 @@ void elasticNet_corrod_drop_iter(linear_Nd_model* model, const Dataset ds,const 
         for (size_t j=0;j<n;j++) {
             // each line of a row corresponding to the model.para.k[i]
 
-            double xi = vMatrix_get(ds.data, (Mposition) {j, i});
+            double xi = vMatrix_get(ds.data, (Mposition) {j, i-1});
             sumrx += r[j] * xi;
             sumxx += xi * xi;
         }
@@ -252,7 +250,7 @@ void elasticNet_corrod_drop_iter(linear_Nd_model* model, const Dataset ds,const 
 
         // update r
         for (size_t j=0;j<n;j++) {
-            double xi = vMatrix_get(ds.data, (Mposition) {j, i});
+            double xi = vMatrix_get(ds.data, (Mposition) {j, i-1});
             r[j] -= a_new * xi;
         }
     }
@@ -264,4 +262,14 @@ void elasticNet_corrod_drop_iter(linear_Nd_model* model, const Dataset ds,const 
     b_new /= n;
     model->para.k[0] = b_new;
     
+}
+
+void show_linear_Nd_model(const linear_Nd_model model) {
+    printf("\n\tlinear %zuD model\n", model.para.degree);
+    printf("y = ");
+    for (size_t i=1;i<=model.para.degree;i++) {
+        printf("%.6lf * x%zu + ", model.para.k[i], i); // a1*x1 + a2*x3
+    }
+    printf("%.6lf\n", model.para.k[0]);
+
 }

@@ -127,3 +127,10 @@ int save_vec_to_file(const void* lvec,FILE* file,const int dimension);
 void show_linear_2d_model_info(const linear_2d_model model);
 
 
+// statistics maths
+
+double sum_carr(const double* arr, const size_t len);
+double average_carr(const double* arr, const size_t len);
+double variance_carr(const double* arr, const size_t len);
+double _variance_carr(const double *arr, const size_t len, const double ave);
+double std_deviation_carr(const double* arr, const size_t len);

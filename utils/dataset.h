@@ -125,6 +125,11 @@ typedef struct {
 int Dataset_norm_Zscore(Dataset* ds, norm_info nconf);
 int Dataset_denorm_Zscore(Dataset* ds, norm_info nconf);
 
+int predDataset_norm_Zscore(Dataset* ds, const norm_info nconf);
+int Dataset_target_norm_Zscore(Dataset* ds, norm_info nconf);
+
 // datset split for train and test
 
+bool Dataset_is_metadata_eq(const Dataset dsa, const Dataset dsb);
 int Dataset_split(const Dataset ds, Dataset* ds_train, Dataset* ds_test, const double test_size, const int rseed);
+int Dataset_merge(Dataset* ads, Dataset* bds ,Dataset* rt);

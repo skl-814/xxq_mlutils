@@ -476,3 +476,47 @@ void show_linear_2d_model_info(const linear_2d_model model) {
 
 // end for linar 2D model
 
+// statistics 
+
+// return the sum of double[]
+double sum_carr(const double* arr, const size_t len) {
+    double s = 0.0;
+    for (size_t i=0;i<len;i++) {
+        s += arr[i];
+    }
+    return s;
+}
+
+// return the average of double[]
+double average_carr(const double* arr, const size_t len) {
+    double s = 0.0;
+    for (size_t i=0;i<len;i++) {
+        s += arr[i];
+    }
+    return s / len;
+}
+
+// return the variance of double[]
+double variance_carr(const double* arr, const size_t len) {
+    double ave = average_carr(arr, len);
+    double s = 0.0;
+    for (size_t i=0;i<len;i++) {
+        s += (arr[i]-ave) * (arr[i]-ave);
+    }
+    return s / len;
+}
+
+// another variance_carr() func,but need average of double[] arr to be given.
+// this is for performance only
+double _variance_carr(const double *arr, const size_t len, const double ave) {
+    double s = 0.0;
+    for (size_t i=0;i<len;i++) {
+        s += (arr[i]-ave) * (arr[i]-ave);
+    }
+    return s / len;
+}
+
+// return the standard deviation of double[]
+double std_deviation_carr(const double* arr, const size_t len) {
+    return sqrt(variance_carr(arr, len));
+}

@@ -1,11 +1,14 @@
 #include <float.h>
 #include <math.h>
+#include <stddef.h>
 #include <stdlib.h>
 #include <stdio.h>
 #include <string.h>
 
 #include "matrix.h"
 #include "smath.h"
+
+// #include "random.h"
 
 // helper func
 
@@ -33,6 +36,7 @@ vMatrix* vMatrix_init(vMatrix* m, Mshape shape) {
 void vMatrix_free(vMatrix* m) {
     free(m->data);
     m->shape = (Mshape) {0, 0};
+    m->data = NULL;
 }
 
 // return the ptr of the element that is set. return NULL if failed
@@ -346,19 +350,37 @@ vMatrix* vMatrix_add_rt(const vMatrix ma, const vMatrix mb) {
     return NULL;
 }
 
+// require mb.shape.lines = 1
+// return 0 if succeed, 1 if ma,mb have required shape but mc is different.other situation returns -1
+int vMatrix_add_broadcast_lines(const vMatrix ma, const vMatrix mb, vMatrix* mc) {
+    // check if matrix has the same shape
+    if (ma.shape.rows==mb.shape.rows&&mb.shape.lines==1&&Mshape_eq(ma.shape, mc->shape)) {
+        for (size_t i=0;i<ma.shape.lines;i++) {
+            for (size_t j=0;j<ma.shape.rows;j++) {
+                mc->data[ma.shape.rows*i + j] = ma.data[ma.shape.rows*i + j] + mb.data[0 + j];
+            }
+        }
+        return 0;
+    } else if ( ma.shape.rows==mb.shape.rows&&mb.shape.lines==1 ){
+        return 1;
+    } 
+    return -1;
+}
+
 // int vMatrix_mul_dot(const vMatrix ma, const vMatrix mb, vMatrix* mc)
 
 // return 0 if succeed, 1 if m and rt have different shape, -1 for others,like rt == NULL
 int vMatrix_scalar_mul(const vMatrix m, const double scalar, vMatrix* rt) {
-    if ( rt!=NULL && Mshape_eq(m.shape, rt->shape) ) {
+    if (rt==NULL) {
+        return -1;
+    }
+    if (Mshape_eq(m.shape, rt->shape) ) {
         for (size_t i=0;i<m.shape.lines;i++) {
             for (size_t j=0;j<m.shape.rows;j++) {
                 rt->data[m.shape.rows*i + j] = scalar * m.data[m.shape.rows*i + j];
             }
         }
         return 0;
-    } else if (rt==NULL) {
-        return -1;
     }
     return 1;
 }
@@ -380,6 +402,46 @@ vMatrix* vMatrix_scalar_mul_rt(const vMatrix m, const double scalar) {
     return rt;
 
 }
+
+// return 0 if succeed, 1 if m and rt have different shape, -1 for others,like rt == NULL
+int vMatrix_handmard_mul(const vMatrix ma, const vMatrix mb, vMatrix* mc) {
+    if (mc==NULL) {
+        return -1;
+    }
+    if (Mshape_eq(ma.shape, mb.shape)&&Mshape_eq(ma.shape, mc->shape)) {
+        for (size_t i=0;i<ma.shape.lines;i++) {
+            for (size_t j=0;j<ma.shape.rows;j++) {
+                mc->data[ma.shape.rows*i + j] = ma.data[ma.shape.rows*i + j] * mb.data[ma.shape.rows*i + j];
+            }
+        }
+        return 0;
+    }
+    return 1;
+}
+
+// another version of vMatrix_handmard_mul, return a new vMatrix* as result. please remember to free the result after use it
+// return NULL if failed to init the new vMatrix
+vMatrix* vMatrix_handmard_mul_rt(const vMatrix ma, const vMatrix mb) {
+    if (Mshape_eq(ma.shape, mb.shape)) {
+        vMatrix* mc = (vMatrix*) malloc(sizeof(vMatrix));
+        vMatrix_init(mc, ma.shape);
+        if (mc==NULL) {
+            printf("Debug: error to init the result vMatrix,likely to be calloc failed\n");
+            return NULL;
+        }
+
+        for (size_t i=0;i<ma.shape.lines;i++) {
+            for (size_t j=0;j<ma.shape.rows;j++) {
+                mc->data[ma.shape.rows*i + j] = ma.data[ma.shape.rows*i + j] * mb.data[ma.shape.rows*i + j];
+            }
+        }
+        return mc;
+        
+    }
+    printf("Debug: ma.shape and mb.shape isn't the same\n");
+    return NULL;
+}
+
 
 /*
 example
@@ -497,7 +559,22 @@ double vMatrix_trace(const vMatrix m) {
     return sum;
 }
 
-
+// // init the vMatrix and fill it with random value
+// // return the init Matrix's ptr. if failed,return NULL.
+// vMatrix* vMatrix_random_init(vMatrix* m, Mshape shape) {
+//     m->shape = shape;
+//     m->data = (double*) calloc(shape.lines*shape.rows, sizeof(double));
+//     if (m->data==NULL) {
+//         printf("Debug: cannot calloc memory for init the Matrix\n");
+//         return NULL;
+//     }
+//     for (size_t i=0;i<m->shape.lines;i++) {
+//         for (size_t j=i;j<m->shape.rows;j++) {
+//             m->data[m->shape.rows*i + j] = randlf(-DBL_MAX, DBL_MAX);
+//         }
+//     }
+//     return m;
+// }
 
 // apply func on every elememt of a vMatrix
 // return 0 if succeed, 1 if the shape of m and rt is different

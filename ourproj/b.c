@@ -201,7 +201,7 @@ int main() {
 
     
 
-    double possible_alpha[15] = {0.010,0.020, 0.025, 0.030, 0.040, 0.05, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 1.0};
+    double possible_alpha[15] = {0.010, 0.020, 0.025, 0.030, 0.040, 0.05, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 1.0};
     double possible_lambda[8] = {0.00001, 0.0001, 0.001, 0.01, 0.1, 1.0 ,10.0, 100.0};
     const int num_of_possible_alpha = 15;
     const int num_of_possible_lambda = 8;
@@ -228,12 +228,12 @@ int main() {
     double best_lambda = 0.0;
 
     for (size_t i_alpha=0;i_alpha<num_of_possible_alpha;i_alpha++) {
-        printf("\nalpha=%.8lf\n", alpha);
+        printf("\nalpha α =%.8lf\n", alpha);
 
     for (size_t i_lambda=0;i_lambda<num_of_possible_lambda;i_lambda++) {   
         alpha = possible_alpha[i_alpha];
         lambda = possible_lambda[i_lambda];
-        printf("lambda=%.8lf\t", lambda);
+        printf("lambda λ =%.8lf\t", lambda);
 
         double mse_sum = 0.0;
 
@@ -282,21 +282,34 @@ int main() {
 
     }
     
-    printf("\nbest alpha=%.8lf, lambda=%.8lf\n", best_alpha, best_lambda);
+    printf("\nbest alpha α =%.8lf, lambda λ =%.8lf\n", best_alpha, best_lambda);
 
     // free the memory of ds_train, ds_test
-     Dataset_free(&ds_train);
+    Dataset_free(&ds_train);
     Dataset_free(&ds_test);  
 
     // have got best hyper-para
     for (size_t iter=0;iter<max_iter;iter++) {
-        elasticNet_corrod_drop_iter(&model, mds, best_lambda, best_lambda);
+        elasticNet_corrod_drop_iter(&model, mds, best_lambda, best_alpha);
     }
     
     printf("\n\n the trained model:\n");
     show_linear_Nd_model(model);
 
+    double output[mds.data.shape.lines];
+    pred_nd_linear_batch_vMatrix_arr(model, mds.data, output);
+    double mse = calc_mse_carr(mds.target.y_reg, output, mds.data.shape.lines);
+    model.evaluation.mse = mse;
+    double rmse = sqrt(mse);
+    model.evaluation.RMSE = rmse;
+    printf("MSE = %.8lf\n", mse);
+    printf("RMSE = %.6lf\n",rmse);
 
+    double j_ridge = fn_loss_j_ridge(model, best_lambda, mds.target.y_reg, output, mds.data.shape.lines);
+    double j_lasso = fn_loss_j_lasso(model, best_lambda, mds.target.y_reg, output, mds.data.shape.lines);
+    printf("J_ridge = %.6lf\n", j_ridge);
+    printf("J_Lasso = %.6lf\n", j_lasso);
+    double elastic_loss = 
 
     printf("\nfree memory\n");
     

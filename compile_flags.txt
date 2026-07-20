@@ -12,3 +12,5 @@ winmm
 tinyfiledialogs
 -I
 utils
+-I
+darray

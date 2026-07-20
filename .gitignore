@@ -73,3 +73,8 @@ tinyfiledialogs/
 # other
 
 read_code_save.txt
+.ttf
+.otf
+.woff2
+
+.obsdian/

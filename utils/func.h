@@ -1,6 +1,7 @@
 #pragma once
 
 #include "smath.h"
+#include "matrix.h"
 
 // those are prepared if the platform's math.h doesn't provide them
 
@@ -16,15 +17,20 @@
 double ReLU(const double x);
 double grad_ReLU(const double x);
 
+double leaky_ReLU(const double x);
+double grad_leaky_ReLU(const double x);
 
-double sigmod(const double x);
-double grad_sigmod(const double x);
+double PReLU(double x, double alpha);
+double grad_PReLU(double x, double alpha);
+
+double sigmoid(const double x);
+double grad_sigmoid(const double x);
 
 
 double GELU(const double x);
 
 
-double sigmod_GELU(const double x);
+double sigmoid_GELU(const double x);
 
 
 double swish(const double x, const double beta);
@@ -43,3 +49,24 @@ double softmax_carr(const double* arr, const size_t len, const double x);
 
 double softmax_M(const VecN vec, const size_t i);
 double softmax_M_carr(const double* arr, const size_t len, const double x);
+
+// for tanh(), see math.h
+double grad_tanh(const double x);
+
+
+// active func apply on vMatrix
+
+int vMatrix_ReLU(const vMatrix input, vMatrix* output);
+
+int vMatrix_leaky_ReLU(const vMatrix input, vMatrix* output);
+
+int vMatrix_sigmoid(const vMatrix input, vMatrix* output);
+
+int vMatrix_tanh(const vMatrix input, vMatrix* output);
+
+int vMatrix_sigmoid_GELU(const vMatrix input, vMatrix* output);
+
+int vMatrix_SiLU(const vMatrix input, vMatrix* output);
+
+int vMatrix_softmax_row(const vMatrix input, vMatrix* output);
+int vMatrix_softmax_M_row(const vMatrix input, vMatrix* output, double* maxnums);

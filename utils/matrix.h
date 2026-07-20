@@ -65,8 +65,14 @@ vMatrix* vMatrix_transpose_rt(const vMatrix ma);
 int vMatrix_add(const vMatrix ma, const vMatrix mb, vMatrix* mc);
 vMatrix* vMatrix_add_rt(const vMatrix ma, const vMatrix mb);
 
+// this is for artificial neuro network
+int vMatrix_add_broadcast_lines(const vMatrix ma, const vMatrix mb, vMatrix* mc);
+
 int vMatrix_scalar_mul(const vMatrix m, const double scalar, vMatrix* rt);
 vMatrix* vMatrix_scalar_mul_rt(const vMatrix m, const double scalar);
+
+int vMatrix_handmard_mul(const vMatrix ma, const vMatrix mb, vMatrix* mc);
+vMatrix* vMatrix_handmard_mul_rt(const vMatrix ma, const vMatrix mb);
 
 int vMatrix_mul(const vMatrix ma, const vMatrix mb, vMatrix* mc);
 vMatrix* vMatrix_mul_rt(const vMatrix ma, const vMatrix mb);
@@ -74,6 +80,8 @@ vMatrix* vMatrix_mul_rt(const vMatrix ma, const vMatrix mb);
 double vMatrix_trace(const vMatrix m);
 
 // this is for artificial neuro network
+
+// vMatrix* vMatrix_random_init(vMatrix* m, Mshape shape);
 int vMatrix_apply_elementwise(const vMatrix m, vMatrix* rt, double(*func)(double) );
 vMatrix* vMatrix_apply_elementwise_rt(const vMatrix m, double(*func)(double) );
 

@@ -40,6 +40,9 @@ double fn_loss_j_ridge_with_linear_Nd_model(const linear_Nd_model model, const v
 
 void calc_Nd_linear_grad_loss_j_ridge(const linear_Nd_model* model, const size_t para_id, const vMatrix src, const vVecN expect, const double lambda, const double learn_rate, const size_t max_iter);
 
+double fn_loss_j_ridge(const linear_Nd_model model, const double lambda, const double *src, const double* output, const size_t count);
+double fn_loss_j_lasso(const linear_Nd_model model, const double lambda, const double *src, const double* output, const size_t count);
+
 // pred
 double pred_nd_linear_vecn(const linear_Nd_model model, const VecN inputs);
 double pred_nd_linear_arr(const linear_Nd_model model, const double* inputs, const size_t count);

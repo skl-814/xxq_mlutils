@@ -59,8 +59,41 @@ double fn_loss_j_ridge_with_linear_Nd_model(const linear_Nd_model model, const v
     for (size_t i=1;i<=model.para.degree;i++) {
         tmp += model.para.k[i] * model.para.k[i];
     }
-    return sum / (2*len) + lambda * tmp / 2;
+    return sum / len + lambda * tmp / 2;
 
+}
+
+double fn_loss_j_ridge(const linear_Nd_model model, const double lambda, const double *src, const double* output, const size_t count) {
+    double sum1 = 0.0, sum2 = 0.0;
+    for (size_t i=0;i<count;i++) {
+        sum1 += (output[i] - src[i]) * (output[i] - src[i]);
+    }
+    for (size_t i=0;i<model.para.degree;i++) {
+        sum2 += model.para.k[i] * model.para.k[i];
+    }
+    return sum1 / count + lambda* sum2;
+}
+
+double fn_loss_j_lasso(const linear_Nd_model model, const double lambda, const double *src, const double* output, const size_t count) {
+    double sum1 = 0.0, sum2 = 0.0;
+    for (size_t i=0;i<count;i++) {
+        sum1 += (output[i] - src[i]) * (output[i] - src[i]);
+    }
+    for (size_t i=0;i<model.para.degree;i++) {
+        sum2 += fabs(model.para.k[i]);
+    }
+    return (sum1 / count + lambda * sum2)/2;
+}
+
+double fn_loss_j_en(const linear_Nd_model model, const double lambda, const double alpha, const double *src, const double* output, const size_t count) {
+    double sum1 = 0.0, sum2 = 0.0;
+    for (size_t i=0;i<count;i++) {
+        sum1 += (output[i] - src[i]) * (output[i] - src[i]);
+    }
+    for (size_t i=0;i<count;i++) {
+        sum2 += alpha * fabs(model.para.k[i]) + (1-alpha) * model.para.k[i]*model.para.k[i] /2;
+    }
+    return sum1 / (count*2) + lambda * sum2;
 }
 
 void calc_Nd_linear_grad_loss_j_ridge(const linear_Nd_model* model, const size_t para_id, const vMatrix src, const vVecN expect, const double lambda, const double learn_rate, const size_t max_iter) {

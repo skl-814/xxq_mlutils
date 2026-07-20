@@ -124,6 +124,7 @@ typedef struct {
 
 int Dataset_norm_Zscore(Dataset* ds, norm_info nconf);
 int Dataset_denorm_Zscore(Dataset* ds, norm_info nconf);
+double denorm_prediction_Zscore(double normed_val, norm_info nconf, const size_t row);
 
 int predDataset_norm_Zscore(Dataset* ds, const norm_info nconf);
 int Dataset_target_norm_Zscore(Dataset* ds, norm_info nconf);

@@ -359,7 +359,7 @@ int predDataset_norm_Zscore_one(const double* inputs, double* normalized_inputs,
                 continue;
             }
 
-            normalized_inputs[i] = (normalized_inputs[i] - ave) / stdvar;
+            normalized_inputs[i] = (inputs[i] - ave) / stdvar;
         }
         
         return 0;
@@ -409,6 +409,16 @@ int Dataset_denorm_Zscore(Dataset* ds, norm_info nconf) {
         return 2;
     }
 
+}
+
+double denorm_prediction_Zscore(double normed_val, norm_info nconf, const size_t row) {
+    if (nconf.norm_type_id==1) {
+        double ave = nconf._info[row].ave;
+        double stdvar = nconf._info[row].stdvar;
+        
+        return normed_val * stdvar + ave;
+    }
+    return normed_val;
 }
 
 /*

@@ -108,6 +108,8 @@ double fn_mse_vec(const LVector2 data);
 double fn_mse_model_with_data(const linear_2d_model model,const LVector2 data);
 double fn_R_2_model_with_data(const linear_2d_model model,const LVector2 data);
 
+
+
 double pred_2d_linear(const linear_2d_model model,double x);
 size_t pred_2d_linear_carr(const linear_2d_model model,const double xdata[],double ydata[],size_t len);
 size_t pred_2d_linear_arr(const linear_2d_model model,const Array xdata,Array ydata);

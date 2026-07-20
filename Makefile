@@ -1,13 +1,13 @@
-CC=clang
-CXX=clang++
+CC=ccache clang
+CXX=ccache clang++
 AR=ar
-CFLAGS=-O1 -I./tinyfiledialogs -I./include -I./utils
+CFLAGS=-O3 -I./tinyfiledialogs -I./include -I./utils
 LDFLAGS=-L. -Llib 
 LDLIBS= -lraylib -lgdi32 -lwinmm -lComdlg32 -lOle32 -lm
 
-.PHONY: lr mtest knn mystd clean kmeans km op
+.PHONY: lr mtest knn mystd clean kmeans km op gui plot_test pt
 
-all: lr mtest knn kmeans day1_main mystd op
+all: lr mtest knn kmeans day1_main mystd op gui plot_test
 	@echo
 	@echo "# build all"
 
@@ -128,7 +128,7 @@ mtest_clean:
 op: ourproj
 	@echo
 
-ourproj: proj_a proj_b
+ourproj: proj_a proj_b proj_c
 	@echo
 	@echo "build our proj"
 
@@ -138,9 +138,14 @@ proj_a: ourproj/a.c utils/smath.c utils/smath.h utils/regression.c utils/regress
 proj_b: ourproj/b.c utils/smath.c utils/smath.h utils/regression.c utils/regression.h
 	$(CC) ourproj/b.c -o ourproj/opb $(CFLAGS) utils/dataset.c utils/random.c utils/regression.c utils/smath.c utils/matrix.c utils/geometry.c $(LDFLAGS) $(LDLIBS)
 
+proj_c: ourproj/c.c utils/smath.c utils/smath.h utils/regression.c utils/regression.h utils/plot.h utils/plot.c
+	$(CC) ourproj/c.c -o ourproj/opc $(CFLAGS) utils/dataset.c utils/random.c utils/regression.c utils/smath.c utils/matrix.c utils/geometry.c utils/plot.c $(LDFLAGS) $(LDLIBS)
+
+
 ourproj_clean:
 	rm ourproj/opa.exe
 	rm ourproj/opb.exe
+	rm ourproj/opc.exe
 
 
 libtinyfiledialogs: tinyfiledialogs/tinyfiledialogs.c
@@ -166,8 +171,32 @@ mystd_clean:
 # 	rm mystd/*.o
 
 
+gui: plot
+	@echo build for gui
 
-clean: lr_clean games_clean knn_clean kmeans_clean mtest_clean mystd_clean ourproj_clean
+plot: gui/plot.c 
+	$(CC) gui/plot.c -o gui/plot $(CFLAGS) $(LDFLAGS) $(LDLIBS)
+
+gui_clean:
+	rm plot.exe
+
+
+pt: plot_test
+
+plot_test: plot_a
+	@echo "build for plot test"
+
+plot_deps=utils/plot.c utils/matrix.c utils/smath.c utils/dataset.c utils/random.c
+
+plot_a: $(plot_deps)
+	$(CC) -o plota plot_a.c $(plot_deps) $(CFLAGS) $(LDFLAGS) $(LDLIBS)
+
+plot_test_clean:
+	rm plota.exe
+
+
+
+clean: lr_clean games_clean knn_clean kmeans_clean mtest_clean mystd_clean ourproj_clean gui_clean plot_test_clean
 	@echo
 	@echo "# clean built binaries"
 # 	rm *.exe

@@ -1,7 +1,7 @@
 CC=ccache clang
 CXX=ccache clang++
 AR=ar
-CFLAGS=-O3 -I./tinyfiledialogs -I./include -I./utils
+CFLAGS=-O3 -I./tinyfiledialogs -I./include -I./utils -Wall
 LDFLAGS=-L. -Llib 
 LDLIBS= -lraylib -lgdi32 -lwinmm -lComdlg32 -lOle32 -lm
 
@@ -183,7 +183,7 @@ gui_clean:
 
 pt: plot_test
 
-plot_test: plot_a
+plot_test: plot_a plot_b
 	@echo "build for plot test"
 
 plot_deps=utils/plot.c utils/matrix.c utils/smath.c utils/dataset.c utils/random.c
@@ -191,8 +191,12 @@ plot_deps=utils/plot.c utils/matrix.c utils/smath.c utils/dataset.c utils/random
 plot_a: $(plot_deps)
 	$(CC) -o plota plot_a.c $(plot_deps) $(CFLAGS) $(LDFLAGS) $(LDLIBS)
 
+plot_b: $(plot_deps)
+	$(CC) -o plotb plot_b.c $(plot_deps) $(CFLAGS) $(LDFLAGS) $(LDLIBS)
+
 plot_test_clean:
 	rm plota.exe
+	rm plotb.exe
 
 
 

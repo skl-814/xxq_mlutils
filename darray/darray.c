@@ -1,5 +1,4 @@
 #include <math.h>
-#include <stddef.h>
 #include <stdlib.h>
 #include <stdio.h>
 
@@ -11,20 +10,22 @@
 //     array->size = 0;
 // }
 
-size_t arraylf_init(Arraylf* array, size_t size) {
+size_t arraylf_init(Arraylf* array, size_t capacity) {
     //
-    if (array->arr!=NULL) {
-        // if there is a array has already init, we clean the memory and mallc for new
-        free(array->arr);
+    // if (array->arr!=NULL) {
+    //     // if there is a array has already init, we clean the memory and mallc for new
+    //     free(array->arr);
 
+    // }
+    // don't auto free mem to avoid wild ptr from statement like `arraylf array`(array.arr is unknown)
+    array->size = 0;
+
+    if (capacity<=0) {
+        capacity = _array_initial_capacity; //default to 8
     }
+    
 
-    if (size<0) {
-        size = 0; //default to 8
-    }
-    array->size = size;
-
-    array->arr = (double*) calloc(size, size* sizeof(double));
+    array->arr = (double*) calloc(capacity, sizeof(double));
 
     if (array->arr==NULL) {
         printf("Debug: cannot malloc memory for Arraylf, capacity set to 0\n");
@@ -33,7 +34,7 @@ size_t arraylf_init(Arraylf* array, size_t size) {
         return array->capacity;
     }
 
-    array->capacity = size;
+    array->capacity = capacity;
     return array->capacity; // indicator for sucessful malloc
    
 }
@@ -49,11 +50,11 @@ void arraylf_destory(Arraylf* array) {
 }
 
 size_t calc_new_capacity(size_t capacity, size_t ncapacity) {
-    size_t new_capacity = capacity * resize_factor;
-    while (ncapacity > new_capacity && new_capacity*resize_factor < new_capacity) { // also test to prevent bigger tha SIZE_MAX
-        new_capacity *= resize_factor; // increase newcapacity to fit the required size
+    size_t new_capacity = capacity * _array_resize_factor;
+    while (ncapacity > new_capacity && new_capacity*_array_resize_factor < new_capacity) { // also test to prevent bigger tha SIZE_MAX
+        new_capacity *= _array_resize_factor; // increase newcapacity to fit the required size
     }
-    if (new_capacity*resize_factor < new_capacity) {
+    if (new_capacity*_array_resize_factor < new_capacity) {
         printf("Debug: the required capacity ( %zu ) is biggger than SIZE_MAX\n", ncapacity);
     }
     return new_capacity;
@@ -61,7 +62,7 @@ size_t calc_new_capacity(size_t capacity, size_t ncapacity) {
 
 // return new array.capacity
 size_t arraylf_reserve(Arraylf* array, size_t new_capacity) {
-    double* ptr = (double*) realloc(array->arr, new_capacity);
+    double* ptr = (double*) realloc(array->arr, new_capacity* sizeof(double));
     if (ptr==NULL) {
         printf("Debug: cannot reserve mem for Arraylf\n");
         return array->capacity;
@@ -72,26 +73,32 @@ size_t arraylf_reserve(Arraylf* array, size_t new_capacity) {
 
 // return new array.size
 size_t arraylf_resize(Arraylf* array, size_t size) {
-    if (size <= array->size) {
+    if (size < array->size) {
         array->size = size;
 
     } else if (size > array->size) {
+        //
+        // printf("Info:resized to %zu\n", size);
+        //
         size_t new_capacity = array->capacity;
-        while (size > new_capacity && new_capacity*resize_factor < new_capacity) { // also test to prevent bigger tha SIZE_MAX
-            new_capacity *= resize_factor; // increase new_capacity to fit the required size
+        while (size > new_capacity && new_capacity*_array_resize_factor > new_capacity) { // also test to prevent bigger tha SIZE_MAX
+            new_capacity *= _array_resize_factor; // increase new_capacity to fit the required size
         }
-        if (new_capacity*resize_factor < new_capacity) {
+        if (new_capacity*_array_resize_factor < new_capacity) {
             printf("Info: the required capacity is bigger than size_t, set new_capacity = size\n");
             new_capacity = size;
         }
         
-        array->size = size;
-        double* ptr = (double*) realloc(array->arr, new_capacity* sizeof(double));
-        if (ptr==NULL) {
-            printf("Debug: cannot resize the Arraylf for bigger size as realloc failed\n");
-            return array->size;
+        if ( !(array->size<_array_initial_capacity) ) { // avoid realloc if new size is smaller than _array_initial_capacity
+            double* ptr = (double*) realloc(array->arr, new_capacity* sizeof(double));
+            if (ptr==NULL) {
+                printf("Debug: cannot resize the Arraylf for bigger size as realloc failed\n");
+                return array->size;
+            }
+            array->arr = ptr;
         }
-        array->arr = ptr;
+        
+        array->size = size;        
         array->capacity = new_capacity;
     }
 
@@ -129,8 +136,8 @@ double* arraylf_at_p(Arraylf array, size_t index) {
     return NULL; // default return 0 for inexisting element
 }
 
-arraylf_found_result arraylf_find(Arraylf array, const double query, const size_t start) {
-    arraylf_found_result rt = {0};
+array_found_result arraylf_find(Arraylf array, const double query, const size_t start) {
+    array_found_result rt = {0};
     for (size_t i=start;i<array.size;i++) {
         if (fabs(array.arr[i]-query)<1e-6) {
             rt.found = 1;
@@ -142,12 +149,14 @@ arraylf_found_result arraylf_find(Arraylf array, const double query, const size_
 }
 
 // rerturn the index of the new element.
-size_t arrraylf_push_back(Arraylf* array, const double elem) {
-    size_t index = array->size + 1;
+size_t arraylf_push_back(Arraylf* array, const double elem) {
+    size_t index = array->size;
+    size_t prev_size = array->size;
 
     size_t newsize = arraylf_resize(array, array->size+1);
-    if (newsize == array->size) { // failed to push back
+    if (newsize == prev_size) { // failed to push back
         printf("Debug: failed to push element to the back of arraylf: failed to resize the array\n");
+        printf("prev_size=%zu, newsize=%zu\n", prev_size,newsize);
         return 0;
     }
 
@@ -197,8 +206,8 @@ size_t arraylf_erase(Arraylf array, size_t pos) {
     return newsize;
 }
 
-size_t arraylf_append_double_arr(Arraylf array, const double* darr, const size_t elem_count) {
-    arraylf_resize(&array, array.size+elem_count);
-    memcpy(array.arr+array.size, darr, elem_count* sizeof(double));
-    return array.size;
+size_t arraylf_append_double_arr(Arraylf* array, const double* darr, const size_t elem_count) {
+    arraylf_resize(array, array->size+elem_count);
+    memcpy(array->arr+array->size, darr, elem_count* sizeof(double));
+    return array->size;
 }

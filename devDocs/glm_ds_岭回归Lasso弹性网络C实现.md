@@ -183,10 +183,11 @@ int Dataset_split(const Dataset ds, Dataset* ds_train, Dataset* ds_test,
 ```c
 // 伪代码逻辑示意 (基于 ourproj_c_line_reader.md 和 regression.c)
 void perform_grid_search(AppState* state) {
-    const double alpha_vals[6] = {0.1, 0.2, 0.4, 0.6, 0.8, 1.0};
+    // f.c（最新版）使用 10 个 alpha，旧版仅 6 个
+    const double alpha_vals[10] = {0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0};
     // lambda 序列生成参考 regression.c 的 generate_lambda_sequence 函数
     
-    for (int ai = 0; ai < 6; ai++) {
+    for (int ai = 0; ai < 10; ai++) {
         double alpha = alpha_vals[ai];
         // 计算 lambda_max 并生成序列...
         

@@ -31,6 +31,7 @@ double GELU(const double x);
 
 
 double sigmoid_GELU(const double x);
+double grad_sigmoid_GELU(const double x);
 
 
 double swish(const double x, const double beta);
@@ -70,3 +71,11 @@ int vMatrix_SiLU(const vMatrix input, vMatrix* output);
 
 int vMatrix_softmax_row(const vMatrix input, vMatrix* output);
 int vMatrix_softmax_M_row(const vMatrix input, vMatrix* output, double* maxnums);
+
+// for BP
+int vMatrix_grad_mul(const vMatrix X, const vMatrix W, const vMatrix dZ, vMatrix* dW, vMatrix* dX, vMatrix* dB);
+int vMatrix_grad_activation(const vMatrix dA, const vMatrix Z, double (*grad_func)(double), vMatrix* dZ);
+int vMatrix_grad_activation2(const vMatrix dA, const vMatrix Z,double (*grad_func2)(double, double), vMatrix* dZ, const double learning_rate);
+
+double vMatrix_loss_mse(const vMatrix m, const vMatrix target);
+double vMatrix_grad_loss_mse(const vMatrix m, const vMatrix target, vMatrix* grad);

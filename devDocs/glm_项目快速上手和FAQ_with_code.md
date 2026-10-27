@@ -83,7 +83,7 @@ $$ k_j^{\text{new}} = \frac{\operatorname{soft}\left( \frac{\rho_j}{z_j},\; \fra
 其中分子用到了软阈值函数：
 $$ \operatorname{soft}(z, \gamma) = \operatorname{sign}(z) \cdot \max(|z| - \gamma, 0) $$
 **通俗理解**：如果特征 $x_j$ 与当前残差的相关性 $\rho_j$ 不够大，算出来的 $z$ 小于阈值 $\gamma$，软阈值函数直接输出 0——这就是 L1 正则化自动剔除不重要特征的数学原理。分母中的 $1 + \dots$ 项则是 L2 正则化带来的等比缩小效果。
-在代码中，这个算法封装在 `utils/regression.c` 的 `elasticNet_corrod_drop_iter()` 中。在 `c.c` 中被循环调用 400 次：
+在代码中，这个算法封装在 `utils/regression.c` 的 `elasticNet_corrod_drop_iter()` 中。在 `f.c`（最新版）中被循环调用 400 次：
 ```c
 for (int it = 0; it < MAX_ITER; it++) { // MAX_ITER 宏定义为 400
     elasticNet_corrod_drop_iter(&state->model, ds_tr, lambda, alpha);

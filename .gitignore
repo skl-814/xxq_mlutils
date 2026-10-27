@@ -68,13 +68,15 @@ tinyfiledialogs/
 *.xlsx
 
 # archive files
-.zip
+*.zip
 
 # other
 
 read_code_save.txt
-.ttf
-.otf
-.woff2
 
-.obsdian/
+# font files
+*.ttf
+*.otf
+*.woff2
+
+.obsidian/

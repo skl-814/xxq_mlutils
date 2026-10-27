@@ -67,6 +67,10 @@ double sigmoid_GELU(const double x) {
     return x * sigmoid(1.702 * x);
 }
 
+double grad_sigmoid_GELU(const double x) {
+    return sigmoid(1.702 * x) + x * grad_sigmoid(1.702 * x) * 1.702;
+}
+
 // note: this can't be use by vMatrix_apply_elementwise(),vMatrix_apply_elementwise_rt()
 double swish(const double x, const double beta) {
     return x * sigmoid(beta * x);
@@ -220,3 +224,94 @@ int vMatrix_softmax_M_row(const vMatrix input, vMatrix* output, double* maxnums)
 
 // loss func
 
+double vMatrix_loss_mse(const vMatrix m, const vMatrix target) {
+    if (!Mshape_eq(m.shape, target.shape)) {
+        printf("Debug: the shape of m and target doesn't match, return 0.0 as default\n");
+        return 0.0;
+    }
+    double sum = 0.0;
+    for (size_t i=0;i<m.shape.lines;i++) {
+        for (size_t j=0;j<m.shape.rows;j++) {
+            double delta = m.data[m.shape.rows*i + j] - target.data[target.shape.rows*i + j];
+
+            sum += delta * delta;
+        }
+    }
+    return sum / m.shape.lines / m.shape.rows;
+}
+
+double vMatrix_grad_loss_mse(const vMatrix m, const vMatrix target, vMatrix* grad) {
+    if (!Mshape_eq(m.shape, target.shape)||!Mshape_eq(m.shape, grad->shape)) {
+        printf("Debug: the shape of m and target doesn't match, return 0.0 as default\n");
+        return 0.0;
+    }
+    double sum = 0.0;
+    for (size_t i=0;i<m.shape.lines;i++) {
+        for (size_t j=0;j<m.shape.rows;j++) {
+            double delta = m.data[m.shape.rows*i + j] - target.data[target.shape.rows*i + j];
+            grad->data[m.shape.rows*i + j] = 2 * delta / m.shape.lines / m.shape.rows;
+            sum += delta * delta;
+        }
+    }
+    return sum / m.shape.lines / m.shape.rows;
+}
+
+double vMatrix_loss_cross_entropy(const vMatrix m, const vMatrix target) {
+    if (!Mshape_eq(m.shape, target.shape)) {
+        printf("Debug: the shape of m and target doesn't match, return 0.0 as default\n");
+        return 0.0;
+    }
+    double sum = 0.0;
+    for (size_t i=0;i<m.shape.lines;i++) {
+        for (size_t j=0;j<m.shape.rows;j++) {
+            double delta = target.data[target.shape.rows*i + j] * log2(m.data[m.shape.rows*i + j]);
+
+            sum += delta;
+        }
+    }
+    return sum / m.shape.lines / m.shape.rows;
+}
+
+
+// note: this func doesn't have error code,and it should be added in future
+int vMatrix_grad_mul(const vMatrix X, const vMatrix W, const vMatrix dZ, vMatrix* dW, vMatrix* dX, vMatrix* dB) {
+    vMatrix X_t;
+    vMatrix_init(&X_t, (Mshape){X.shape.rows, X.shape.lines});
+    vMatrix_transpose(X, &X_t);
+    vMatrix_mul(X_t, dZ, dW);
+
+    vMatrix W_t;
+    vMatrix_init(&W_t, (Mshape){W.shape.rows, W.shape.lines});
+    vMatrix_transpose(W, &W_t);
+    vMatrix_mul(dZ, W_t, dX);
+    for (size_t i=0;i<dZ.shape.lines;i++) {
+        dB->data[i] = 0.0;
+        for (size_t j=0;j<dZ.shape.rows;j++) {
+            dB->data[j] += dZ.data[dZ.shape.rows*i + j];
+        }
+    }
+
+    vMatrix_free(&X_t);
+    vMatrix_free(&W_t);
+    return 0;
+}
+
+int vMatrix_grad_activation(const vMatrix dA, const vMatrix Z, double (*grad_func)(double), vMatrix* dZ) {
+    vMatrix G;
+    vMatrix_init(&G, Z.shape);
+    vMatrix_apply_elementwise(Z, &G, grad_func);
+    vMatrix_handmard_mul(dA, G, dZ);
+
+    vMatrix_free(&G);
+    return 0;
+}
+
+int vMatrix_grad_activation2(const vMatrix dA, const vMatrix Z,double (*grad_func2)(double, double), vMatrix* dZ, const double learning_rate) {
+    vMatrix G;
+    vMatrix_init(&G, Z.shape);
+    vMatrix_apply_elementwise2(Z, &G, grad_func2, learning_rate);
+    vMatrix_handmard_mul(dA, G, dZ);
+
+    vMatrix_free(&G);
+    return 0;
+}

@@ -79,11 +79,24 @@ vMatrix* vMatrix_mul_rt(const vMatrix ma, const vMatrix mb);
 
 double vMatrix_trace(const vMatrix m);
 
+
+// this is for determinant
+int vMatrix_cofactor(const vMatrix m, const Mposition pos, vMatrix* rt);
+int vMatrix_algebraic_cofactor(const vMatrix m, const Mposition pos, vMatrix* rt);
+
+double vMatrix_det_22(const vMatrix m);
+double vMatrix_det_33(const vMatrix m);
+double vMatrix_det_recursive(const vMatrix m);
+
+
 // this is for artificial neuro network
 
 // vMatrix* vMatrix_random_init(vMatrix* m, Mshape shape);
 int vMatrix_apply_elementwise(const vMatrix m, vMatrix* rt, double(*func)(double) );
 vMatrix* vMatrix_apply_elementwise_rt(const vMatrix m, double(*func)(double) );
+
+int vMatrix_apply_elementwise2(const vMatrix m, vMatrix* rt, double(*func)(double, double), const double val);
+
 
 
 // statistics funcs

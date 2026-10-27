@@ -534,7 +534,148 @@ Rectangle PlotScatter(const LVector2 data, const iVec2 pos, const iVec2 size, co
     return (Rectangle) {ox, oy, rwidth, rheight};
 }
 
+Rectangle PlotScatter_text(const LVector2 data, const iVec2 pos, const iVec2 size, const char* title, const char* xtitle, const char* ytitle, Uiconfig uiconf) {
+    
+    int width = size.x, height = size.y;
+    int ox = pos.x, oy = pos.y;
+    int rwidth = width;
+    int rheight = height;
+    // config
+    
+    Color title_color = BLACK;
+    Color xtitle_color = BLACK;
+    Color ytitle_color = BLACK;
+    Color point_color = BLUE;
+    Color num_color = RED;
 
+    float numfontsize = 20.0;
+
+    // draw title
+    if (uiconf.font.glyphs==NULL) { // no font specified,using default font
+        uiconf.font = GetFontDefault();
+    }
+    Vector2 textsize;
+    textsize = MeasureTextEx(uiconf.font, title, 20, 1.0);
+    int posx = (int)(width-textsize.x) / 2;
+    DrawTextEx(uiconf.font, title, (Vector2){pos.x + posx, pos.y}, 20, 1.0, title_color);
+    
+    oy += textsize.y;
+    rheight -= textsize.y;
+
+    // prepare to transfer the data points. (get range of data) and for drawing the corner (ymin / xmin), and the xmax,ymax of axis
+    Vec2 xr,yr;
+    getmaxmin_LVector2(data, &xr, &yr);
+
+    double xmin = xr.x, xmax = xr.y;
+    double ymin = yr.x, ymax = yr.y;
+
+    double xrange = xmax - xmin;
+    double yrange = ymax - ymin;
+    // process if the range of x or y is too small
+    if (xrange < 1e-6) {
+        xmin -= 1.0;
+        xmax -= 1.0;
+        xr.x = xmin, xr.y = xmax;
+    }
+    if (yrange < 1e-6) {
+        ymin -= 1.0;
+        ymax += 1.0;
+    }
+    // reserve for space,avoid the point showed on the edge of points' area
+    xmin -= xrange * 0.05;
+    xmax += xrange * 0.05;
+    ymin -= yrange * 0.05;
+    ymax += yrange * 0.05;
+
+    // char xminstr[8], yminstr[8];
+    // sprintf(xminstr, "%.2lf",xmin);
+    // sprintf(yminstr, "%.2lf",ymin);
+    Vector2 numstr_txtsize;
+
+    // draw the corner (ymin / xmin)
+    char xmaxstr[8], ymaxstr[8];        
+    sprintf(xmaxstr, "%.2lf",xmax);
+    sprintf(ymaxstr, "%.2lf",ymax);
+    char corner_numstr[16];
+    sprintf(corner_numstr, "%.2lf / %.2lf", ymin, xmin);
+
+    textsize = MeasureTextEx(uiconf.font, corner_numstr, numfontsize, 1.0);
+    DrawTextEx(uiconf.font, corner_numstr, (Vector2){ox, pos.y+rheight}, numfontsize, 1.0, num_color);
+    ox += textsize.x;
+
+
+    // draw ymax value    
+    numstr_txtsize = MeasureTextEx(uiconf.font, ymaxstr, 20, 1.0);
+    DrawTextEx(uiconf.font, ymaxstr, (Vector2){pos.x, oy+textsize.y+2}, numfontsize, 1.0, num_color); // using `oy+textsize.y+2` instead of `oy+textsize.y` for prettier
+    rwidth -= maxlf(textsize.x, numstr_txtsize.x); // compare the width of corner ymin/xmin with ymax
+    
+    // draw y title
+    textsize = MeasureTextEx(uiconf.font, ytitle, 20, 1.0);
+    DrawTextEx(uiconf.font, ytitle, (Vector2){pos.x, oy}, 20, 1.0, ytitle_color);
+
+    oy += textsize.y;
+    rheight -= textsize.y;
+     
+    // draw x title
+    textsize = MeasureTextEx(uiconf.font, xtitle, 20, 1.0);
+    DrawTextEx(uiconf.font, xtitle, (Vector2){pos.x+width - textsize.x, pos.y+rheight + textsize.y}, 20, 1.0, xtitle_color);
+
+    rwidth -= textsize.x;
+
+    // draw xmax
+    numstr_txtsize = MeasureTextEx(uiconf.font, xmaxstr, 20, 1.0);
+    DrawTextEx(uiconf.font, xmaxstr, (Vector2){(pos.x+width - textsize.x) - numstr_txtsize.x-10, pos.y+rheight + textsize.y}, numfontsize, 1.0, num_color);
+
+    rheight -= maxlf(textsize.y, numstr_txtsize.y);
+
+    // fill the area of points
+    if (uiconf.bg_color.a==0&&uiconf.bg_color.b==0&&uiconf.bg_color.g==0&uiconf.bg_color.r==0) { // seems that the bg_color not given
+        uiconf.bg_color = RAYWHITE;
+    }
+
+    // reject to draw if the are is too small
+    if (rwidth <= 0 || rheight <= 0) {
+        printf("Error: UNENOUGH PLOT AREA SIZE\n");
+        printf("Debug: rwidth=%d, rheight=%d", rwidth, rheight);
+        return (Rectangle) {0};
+    }
+
+    DrawRectangle(ox, oy, rwidth, rheight, uiconf.bg_color);
+
+    // draw X-axis line
+    DrawLine(ox ,oy+rheight, ox+rwidth, oy+rheight, BLACK);
+    // draw Y-axis line
+    DrawLine(ox, oy, ox, oy+rheight, BLACK);
+    Vec2 margin = {5, 5};
+
+    // draw lines to divide margin
+    
+    for (int i=0;i<margin.y;i++) {
+        DrawLine(ox, (int)(oy+ i *rheight/margin.y), ox+rwidth, (int)(oy+ i *rheight/margin.y), LIGHTGRAY);
+    }
+    // draw rows to divide margin
+    for (int i=1;i<margin.x+1;i++) {
+        DrawLine((int)(ox+ i *rwidth/margin.x), oy, (int)(ox+ i *rwidth/margin.x), oy+rheight, LIGHTGRAY);
+    }
+    
+    // draw data points
+    if (fabs(xmax-xmin)< 1e-6) xmax = xmin + 1.0;
+    if (fabs(ymax-ymin)< 1e-6) ymax = ymin + 1.0;
+
+    double xzoom = rwidth / (xmax - xmin);
+    double yzoom = rheight / (ymax - ymin);
+    Vec2 point;
+    for (size_t i=0;i<data.len;i++) {
+        point = data.vector[i];
+        point.x -= xmin;
+        point.x *= xzoom;
+        point.y -= ymin;
+        point.y *= yzoom;
+        DrawCircle(ox+ point.x, oy+rheight- point.y, 2, point_color);
+    }
+
+    return (Rectangle) {ox, oy, rwidth, rheight};
+}
 
 bool is_empty_color(Color color) {
     if (color.a==0&&color.b==0&&color.g==0&&color.r==0) {
@@ -1027,7 +1168,7 @@ Color heatmap_value_to_color_gray(double val, double min, double max) {
         // swap max,min
         double tmp = max;
         max = min;
-        min = max;
+        min = tmp;
         range = max-min;
     }
     if (val<min) {
@@ -1059,7 +1200,7 @@ Color heatmap_value_to_color_red_green(double val, double min, double max) {
         // swap max,min
         double tmp = max;
         max = min;
-        min = max;
+        min = tmp;
         range = max-min;
     }
     if (val<min) {
@@ -1078,6 +1219,38 @@ Color heatmap_value_to_color_red_green(double val, double min, double max) {
 
 }
 
+Color heatmap_value_to_color_green_red(double val, double min, double max) {
+    double range = max-min;
+    Color color = WHITE;
+    if (fabs(range)<1e-6) {
+        printf("Debug: too small range of value for color convert\n");
+        return WHITE;
+    }
+    if (range<0) {
+        printf("Debug: max < min when convert value to color\n");
+        
+        // swap max,min
+        double tmp = max;
+        max = min;
+        min = tmp;
+        range = max-min;
+    }
+    if (val<min) {
+        printf("Debug: val smaller than min,set to min: %lf < %lf\n", val, max);
+        val = min;
+    }
+    if (val>max) {
+        printf("Debug: val exceeds max,set to max: %lf > %lf\n", val, min);
+        val = max;
+    }
+    double zoom = (val-min) / range;
+    color.b = 255 * 0;
+    color.g = 255 * (1-zoom);
+    color.r = 255 * zoom;
+    return color;
+
+}
+
 Rectangle PlotHeatmap(const vMatrix data, const double* xrange, const size_t xcount, const double* yrange, const size_t ycount,  
     const iVec2 pos, const iVec2 size, const char* title, const char* xtitle, const char* ytitle, 
     Uiconfig uiconf,
@@ -1092,6 +1265,8 @@ Rectangle PlotHeatmap(const vMatrix data, const double* xrange, const size_t xco
     Color title_color = BLACK;
     Color xtitle_color = BLACK;
     Color ytitle_color = BLACK;
+    Color gridline_color = LIGHTGRAY;
+
     // Color point_color = pconf.point_color;
     Color num_color = RED;
 
@@ -1186,9 +1361,9 @@ Rectangle PlotHeatmap(const vMatrix data, const double* xrange, const size_t xco
     DrawRectangle(ox, oy, rwidth, rheight, uiconf.bg_color);
 
     // draw X-axis line
-    DrawLine(ox ,oy+rheight, ox+rwidth, oy+rheight, BLACK);
+    DrawLine(ox ,oy+rheight, ox+rwidth, oy+rheight, gridline_color);
     // draw Y-axis line
-    DrawLine(ox, oy, ox, oy+rheight, BLACK);
+    DrawLine(ox, oy, ox, oy+rheight, gridline_color);
     Vec2 margin = {xcount, ycount};
 
     // draw lines to divide margin
@@ -1208,7 +1383,6 @@ Rectangle PlotHeatmap(const vMatrix data, const double* xrange, const size_t xco
     // double xzoom = rwidth / (xmax - 0.0);
     // double yzoom = rheight / (ymax - 0.0);
     
-    double point;
     Vec2 val_range = _heatmap_maxmin_vMatrix(data);
     // printf("\n\nmin=%lf, max=%lf\n", val_range.x, val_range.y);
     int block_width = rwidth / xcount;
@@ -1217,9 +1391,132 @@ Rectangle PlotHeatmap(const vMatrix data, const double* xrange, const size_t xco
         for (size_t j=0;j<data.shape.rows;j++) {
             // printf("get value at: %zu, %zu\n", i, j);
             double val = vMatrix_get(data, (Mposition) {i, j});
-            color = value_to_color(vMatrix_get(data, (Mposition) {i, j}), val_range.x, val_range.y);
+            color = value_to_color(val, val_range.x, val_range.y);
             // printf("color: val=%.2lf, RGB(%d, %d, %d)\n", val, color.r, color.g, color.b);
             DrawRectangle((int)(ox+ i *rwidth/margin.x), (int)(oy+ j *rheight/margin.y), block_width, block_height, color);
+        }
+    }
+
+    return (Rectangle) {ox, oy, rwidth, rheight};
+}
+
+Rectangle PlotHeatmap_text(const vMatrix data, const char* xmaxstr, const char* ymaxstr, const char* corner_numstr, const size_t xcount, const size_t ycount,  
+    const iVec2 pos, const iVec2 size, const char* title, const char* xtitle, const char* ytitle, 
+    Uiconfig uiconf,
+    Color (*value_to_color)(double val, double min, double max)) {
+    
+    int width = size.x, height = size.y;
+    int ox = pos.x, oy = pos.y;
+    int rwidth = width;
+    int rheight = height;
+    // config
+    
+    Color title_color = BLACK;
+    Color xtitle_color = BLACK;
+    Color ytitle_color = BLACK;
+    Color gridline_color = LIGHTGRAY;
+    // Color point_color = pconf.point_color;
+    Color num_color = RED;
+
+    float numfontsize = 20.0;
+
+    // draw title
+    if (uiconf.font.glyphs==NULL) { // no font specified,using default font
+        uiconf.font = GetFontDefault();
+    }
+    Vector2 textsize;
+    textsize = MeasureTextEx(uiconf.font, title, 20, 1.0);
+    int posx = (int)(width-textsize.x) / 2;
+    DrawTextEx(uiconf.font, title, (Vector2){pos.x + posx, pos.y}, 20, 1.0, title_color);
+    
+    oy += textsize.y;
+    rheight -= textsize.y;
+
+    Vector2 numstr_txtsize;
+
+    textsize = MeasureTextEx(uiconf.font, corner_numstr, numfontsize, 1.0);
+    DrawTextEx(uiconf.font, corner_numstr, (Vector2){ox, pos.y+rheight}, numfontsize, 1.0, num_color);
+    ox += textsize.x;
+
+
+    // draw ymax value    
+    numstr_txtsize = MeasureTextEx(uiconf.font, ymaxstr, 20, 1.0);
+    DrawTextEx(uiconf.font, ymaxstr, (Vector2){pos.x, oy+textsize.y+2}, numfontsize, 1.0, num_color); // using `oy+textsize.y+2` instead of `oy+textsize.y` for prettier
+    rwidth -= maxlf(textsize.x, numstr_txtsize.x); // compare the width of corner ymin/xmin with ymax
+    
+    // draw y title
+    textsize = MeasureTextEx(uiconf.font, ytitle, 20, 1.0);
+    DrawTextEx(uiconf.font, ytitle, (Vector2){pos.x, oy}, 20, 1.0, ytitle_color);
+
+    oy += textsize.y;
+    rheight -= textsize.y;
+     
+    // draw x title
+    textsize = MeasureTextEx(uiconf.font, xtitle, 20, 1.0);
+    DrawTextEx(uiconf.font, xtitle, (Vector2){pos.x+width - textsize.x, pos.y+rheight + textsize.y}, 20, 1.0, xtitle_color);
+
+    rwidth -= textsize.x;
+
+    // draw xmax
+    numstr_txtsize = MeasureTextEx(uiconf.font, xmaxstr, 20, 1.0);
+    DrawTextEx(uiconf.font, xmaxstr, (Vector2){(pos.x+width - textsize.x) - numstr_txtsize.x-10, pos.y+rheight + textsize.y}, numfontsize, 1.0, num_color);
+
+    rheight -= maxlf(textsize.y, numstr_txtsize.y);
+
+    // fill the area of points
+    if (uiconf.bg_color.a==0&&uiconf.bg_color.b==0&&uiconf.bg_color.g==0&uiconf.bg_color.r==0) { // seems that the bg_color not given
+        uiconf.bg_color = RAYWHITE;
+    }
+
+    // reject to draw if the are is too small
+    if (rwidth <= 0 || rheight <= 0) {
+        printf("Error: UNENOUGH PLOT AREA SIZE\n");
+        printf("Debug: rwidth=%d, rheight=%d", rwidth, rheight);
+        return (Rectangle) {0};
+    }
+
+    DrawRectangle(ox, oy, rwidth, rheight, uiconf.bg_color);
+
+    // draw X-axis line
+    DrawLine(ox ,oy+rheight, ox+rwidth, oy+rheight, BLACK);
+    // draw Y-axis line
+    DrawLine(ox, oy, ox, oy+rheight, BLACK);
+    Vec2 margin = {xcount, ycount};
+
+    // draw lines to divide margin
+    
+    for (int i=0;i<margin.y;i++) {
+        DrawLine(ox, (int)(oy+ i *rheight/margin.y), ox+rwidth, (int)(oy+ i *rheight/margin.y), gridline_color);
+    }
+    // draw rows to divide margin
+    for (int i=1;i<margin.x+1;i++) {
+        DrawLine((int)(ox+ i *rwidth/margin.x), oy, (int)(ox+ i *rwidth/margin.x), oy+rheight, gridline_color);
+    }
+    
+    // draw heat blocks
+
+    Color color;
+    // double xzoom = rwidth / (xmax - 0.0);
+    // double yzoom = rheight / (ymax - 0.0);
+    
+    Vec2 val_range = _heatmap_maxmin_vMatrix(data);
+    // printf("\n\nmin=%lf, max=%lf\n", val_range.x, val_range.y);
+    int block_width = rwidth / xcount;
+    int block_height = rheight / ycount;
+    for (size_t i=0;i<data.shape.lines;i++) {
+        for (size_t j=0;j<data.shape.rows;j++) {
+            // printf("get value at: %zu, %zu\n", i, j);
+            double val = vMatrix_get(data, (Mposition) {i, j});
+            color = value_to_color(val, val_range.x, val_range.y);
+            // printf("color: val=%.2lf, RGB(%d, %d, %d)\n", val, color.r, color.g, color.b);
+            Rectangle block = {
+                (int)(ox+ i *rwidth/margin.x),
+                (int)(oy+ j *rheight/margin.y),
+                block_width,
+                block_height
+            };
+            DrawRectangle(block.x, block.y, block.width, block.height, color);
+            DrawRectangleLinesEx(block, 0.3, gridline_color);
         }
     }
 

@@ -1,15 +1,17 @@
-# ourproj/c.c — 弹性网络矿物硬度预测器 完整文档
+# ourproj/f.c — 弹性网络矿物硬度预测器 完整文档
 
-> 本文档力求用通俗语言解释程序**整体架构、训练预测流程和 GUI 交互机制**。
-> 所有数学公式使用 `LaTeX` 排版。
+> 本文档面向**不擅长 C 语言**的读者，力求用通俗语言解释程序**整体架构、训练预测流程和 GUI 交互机制**。
+> 所有数学公式使用 LaTeX 排版。
+> 本文档基于 **f.c**（最新版本），之前的版本（c.c → d.c → e.c → f.c）逐步迭代至此。
 
 ---
 
 ## 1. 程序概述
 
-`ourproj/c.c` 是一个**基于 raylib 图形库的机器学习桌面应用**，使用**弹性网络回归（Elastic Net Regression）** 来预测矿物的**莫氏硬度（Mohs Hardness）**。
+`ourproj/f.c` 是一个**基于 raylib 图形库的机器学习桌面应用**，使用**弹性网络回归（Elastic Net Regression）** 来预测矿物的**莫氏硬度（Mohs Hardness）**。
 
 用户通过图形界面完成：
+
 1. 加载矿物特征数据集（CSV 文件）
 2. 用网格搜索（Grid Search）自动寻找最佳超参数
 3. 训练弹性网络模型
@@ -24,52 +26,61 @@
 ```c
 typedef struct {
     // === 已加载的数据 ===
-    Dataset ds;                   // 主数据集（含特征矩阵 + 目标值）
-    linear_Nd_model model;        // 训练好的线性模型
-    norm_info nconf;              // 归一化配置（Z-score 的均值和标准差）
-    row_statistics_info* rownorminfos;  // 每个特征的归一化统计量
+    Dataset ds;                       // 主数据集（含特征矩阵 + 目标值）
+    linear_Nd_model model;            // 训练好的线性模型
+    norm_info nconf;                  // 归一化配置（Z-score 的均值和标准差）
+    row_statistics_info* rownorminfos; // 每个特征的归一化统计量
 
     // === 训练状态 ===
-    TrainStatus train_status;     // 训练进行到哪一步了？
-    double best_alpha;            // 网格搜索找到的最佳 alpha
-    double best_lambda;           // 网格搜索找到的最佳 lambda
-    double best_mse;              // 对应的最小均方误差
+    TrainStatus train_status;         // 训练进行到哪一步了？
+    double best_alpha;                // 网格搜索找到的最佳 alpha
+    double best_lambda;               // 网格搜索找到的最佳 lambda
+    double best_mse;                  // 对应的最小均方误差
 
-    // === 训练过程记录（用于画损失曲线） ===
-    double* loss_history;         // 每次迭代的损失值数组
-    size_t loss_count;            // 已记录了多少个点
-    size_t loss_capacity;         // 数组容量
+    // === 训练过程记录（用于画热力图） ===
+    double* loss_history;             // 每次迭代的损失值数组
+    size_t loss_count;                // 已记录了多少个点
+    size_t loss_capacity;             // 数组容量
 
     // === 网格搜索中间状态 ===
-    Dataset search_ds;            // 用于搜索的子数据集（只取 300 条，加速）
-    int search_ai;                // 当前搜索到第几个 alpha
-    int search_li;                // 当前搜索到第几个 lambda
-    int search_rp;                // 当前第几次重复实验
-    int search_iter;              // 当前迭代步数
-    int search_rseed;             // 随机种子（用于训练/测试集划分）
-    double search_mse_acc;        // 累加 MSE
-    int search_total;             // 总共需要搜多少个格子
-    char search_status[128];      // 搜索进度文本
+    Dataset search_ds;                // 用于搜索的子数据集（只取 300 条，加速）
+    int search_ai;                    // 当前搜索到第几个 alpha
+    int search_li;                    // 当前搜索到第几个 lambda
+    int search_rp;                    // 当前第几次重复实验
+    int search_iter;                  // 当前迭代步数
+    int search_rseed;                 // 随机种子（用于训练/测试集划分）
+    double search_mse_acc;            // 累加 MSE
+    int search_total;                 // 总共需要搜多少个格子
+    char search_status[128];          // 搜索进度文本
 
     // === 数据可视化（散点图） ===
-    int plot_col_x;               // X 轴选哪个特征
-    int plot_col_y;               // Y 轴选哪个特征
+    int plot_col_x;                   // X 轴选哪个特征
+    int plot_col_y;                   // Y 轴选哪个特征
 
     // === 预测输入 ===
-    double pred_input[11];        // 11 个特征的数值
-    char pred_input_buf[11][32];  // 每个输入框的字符串缓冲区
-    int pred_focus;               // 当前聚焦的输入框编号
-    double pred_result;           // 预测结果
-    int pred_done;                // 是否已执行过预测
+    double pred_input[11];            // 11 个特征的数值
+    char pred_input_buf[11][32];      // 每个输入框的字符串缓冲区
+    int pred_focus;                   // 当前聚焦的输入框编号
+    double pred_result;               // 预测结果
+    int pred_done;                    // 是否已执行过预测
 
     // === 文件路径 ===
-    char data_filename[1024];     // CSV 数据文件路径
-    size_t actual_lines;          // 实际样本数
+    char data_filename[1024];         // CSV 数据文件路径
+    size_t actual_lines;              // 实际样本数
 
     // === 字体 ===
-    Font font;                    // raylib 字体对象
+    Font font;                        // raylib 字体对象
+
+    // === 热力图数据 ===
+    vMatrix mse_grid;                 // 存储每个 (alpha, lambda) 格子的平均 MSE
 } AppState;
 ```
+
+### AppState 新增字段说明
+
+| 字段 | 版本 | 说明 |
+|------|------|------|
+| `mse_grid` | **f.c 新增** | `vMatrix` 类型 (10×30)，存储网格搜索中每个 (alpha, lambda) 组合的 MSE，用于绘制热力图 |
 
 ### 关键子结构体说明
 
@@ -87,7 +98,7 @@ typedef struct {
 
 ### 3.1 整体流程
 
-```
+```text
 加载 CSV → Z-score 归一化 → 网格搜索（300样本子集）→ 用最优参数在全集上重训练 → 完成
 ```
 
@@ -123,6 +134,7 @@ Dataset_target_norm_Zscore(&state->ds, state->nconf); // 目标值也归一化
 ### 3.4 第三步：网格搜索超参数（核心训练环节）
 
 弹性网络有两个关键超参数：
+
 - **alpha (α)**：控制 L1 和 L2 正则化的混合比例。α=1 相当于 Lasso，α=0 相当于 Ridge。
 - **lambda (λ)**：控制正则化的整体强度。λ 越大，模型系数被压缩得越厉害。
 
@@ -130,25 +142,19 @@ Dataset_target_norm_Zscore(&state->ds, state->nconf); // 目标值也归一化
 
 | 参数 | 取值 |
 |------|------|
-| alpha | `{0.1, 0.2, 0.4, 0.6, 0.8, 1.0}` 共 6 个 |
-| lambda | 从 `lambda_max` 到 `lambda_max x 0.001` 的等比数列，共 30 个 |
+| alpha | `{0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0}` 共 **10** 个（f.c 扩展到 10 个，c.c 仅为 6 个） |
+| lambda | 从 `lambda_max` 到 `lambda_max × 0.001` 的等比数列，共 30 个 |
 | 重复次数 | 每组 (alpha, lambda) 重复 3 次取平均 |
 
-**总计：6 x 30 x 3 = 540 次训练循环**
+**总计：10 × 30 × 3 = 900 次训练循环**（c.c 为 540 次）
 
-#### 评价指标：MSE 和 R²
+#### 评价指标：MSE
 
 每个网格格子对测试集做评估，使用的指标：
 
 **均方误差（MSE, Mean Squared Error）**：衡量预测值与真实值的平均平方偏差，值越小越好。
 
 $$\text{MSE} = \frac{1}{n} \sum_{i=1}^{n} (y_i - \hat{y}_i)^2$$
-
-**决定系数（R², R-Squared）**：衡量模型解释了目标值多大比例的方差。1.0 表示完美预测，0.0 表示不如直接用均值瞎猜。
-
-$$R^2 = 1 - \frac{\sum_{i=1}^{n} (y_i - \hat{y}_i)^2}{\sum_{i=1}^{n} (y_i - \bar{y})^2}$$
-
-其中 $\bar{y} = \frac{1}{n} \sum_{i=1}^{n} y_i$ 是目标值的均值。
 
 #### 3.4.1 lambda_max 路径
 
@@ -167,6 +173,7 @@ $$\lambda_{\max} = \frac{1}{\alpha} \cdot \max_{j} \left| \frac{1}{n} \sum_{i=1}
 3. 计算在测试集上的 MSE（均方误差）
 4. 重复 3 次，取平均 MSE
 5. 若平均 MSE 比当前最好值还小，记录下来为 `best_alpha`, `best_lambda`, `best_mse`
+6. 将平均 MSE 存入 `mse_grid` 矩阵，供热力图绘制使用
 
 ### 3.5 第四步：坐标下降算法（Coordinate Descent）
 
@@ -214,7 +221,7 @@ $$b = \frac{1}{n} \sum_{i=1}^{n} \left( y_i - \sum_{j=1}^{p} k_j \cdot x_{ij} \r
 
 ### 3.6 第五步：全数据重训练
 
-网格搜索完成后，用找到的最佳 (alpha, lambda)，在**全部数据**上再跑 400 次迭代，得到最终模型。这次的损失曲线记录在 `loss_history` 中，用于在训练场景右侧绘制动态曲线。
+网格搜索完成后，用找到的最佳 (alpha, lambda)，在**全部数据**上再跑 400 次迭代，得到最终模型。这次的损失曲线记录在 `loss_history` 中。
 
 ---
 
@@ -276,11 +283,11 @@ while (!WindowShouldClose()) {           // 每帧循环（30 FPS）
 
 | 场景 | 枚举值 | 功能 |
 |------|--------|------|
-| Home（封面） | `SCENE_COVER` | 显示标题、项目简介 |
-| Data View | `SCENE_DATA` | 散点图查看特征分布 |
-| Train | `SCENE_TRAIN` | 训练控制面板 + 损失曲线 |
-| Predict | `SCENE_PREDICT` | 输入特征→预测硬度 |
-| About | `SCENE_ABOUT` | 项目信息 |
+| Home（封面） | `SCENE_COVER` | 显示标题、项目简介、训练完成后的最佳参数摘要 |
+| Data View | `SCENE_DATA` | 散点图查看特征分布 + 特征选择面板 |
+| Train | `SCENE_TRAIN` | 训练控制面板 + MSE 网格热力图 |
+| Predict | `SCENE_PREDICT` | 输入特征 → 预测硬度 |
+| About | `SCENE_ABOUT` | 项目信息、团队、参考数据集 |
 
 **切换方式**：点击顶部的**导航栏按钮**。导航栏在每帧绘制时检测鼠标点击：
 
@@ -294,12 +301,16 @@ if (hov && IsMouseButtonReleased(MOUSE_LEFT_BUTTON)) {
 
 ### 5.2 键盘输入处理
 
-#### 在训练场景中
+#### 在训练场景中（训练完成后）
+
+- **←/→ 键**：调整 `max_iter`（每次 ±10，最小为 1）
+- **↑/↓ 键**：调整 `n_repeats`（每次 ±1，最小为 1）
 - 点击 **"Start Training"** 按钮启动网格搜索
 - 训练一旦开始，按钮变为灰色 "Training..." 并**不可点击**
 - 训练完成后按钮变为绿色 "Retrain Model"
 
 #### 在预测场景中
+
 - 点击输入框获得焦点（`pred_focus` 记录当前选中哪个框）
 - **数字键** `0-9`、小数点 `.`、负号 `-` 被接受，其他字符被忽略
 - **Backspace** 删除最后一个字符
@@ -333,6 +344,27 @@ int button_clicked(Rectangle bounds) {
 
 右侧散点图用 `PlotScatter()` 绘制，需要将 `vMatrix` 的两列转换为 `LVector2`（raylib 可绘制的点集）。
 
+### 5.5 训练场景：MSE 热力图（f.c 新增特色）
+
+训练场景右侧不再绘制手写损失曲线，而是使用 `PlotHeatmap_text()` 绘制一个 **MSE 网格热力图**（f.c 核心改动）：
+
+- X 轴：lambda 值（30 个，从大到小等比衰减）
+- Y 轴：alpha 值（10 个，0.1 ~ 1.0）
+- 每个格子的颜色代表该 (alpha, lambda) 组合在测试集上的平均 MSE
+- 使用 `heatmap_value_to_color_green_red` 配色方案：**绿色 = MSE 低（好）→ 红色 = MSE 高（差）**
+- 热力图单元格内同时显示数值，方便精确比较
+
+```c
+PlotHeatmap_text(state->mse_grid, "", "", "",
+    N_ALPHA, N_LAMBDA,
+    (iVec2){rx, ry}, (iVec2){rw, rh},
+    "grid search", "alpha", "lambda",
+    uiconf,
+    heatmap_value_to_color_green_red);
+```
+
+**这个热力图让使用者一眼就能看出哪些超参数组合表现最好，比单纯的数字表格直观得多。**
+
 ---
 
 ## 6. 训练过程的增量更新机制
@@ -354,7 +386,7 @@ void scene_train_update(AppState* state) {
 
 **好处**：
 - 界面不会卡死（30 FPS 每一帧只算一个格子，其余时间用于绘制和响应输入）
-- 用户能实时看见搜索进度条和状态文本
+- 用户能实时看见搜索进度条、状态文本和热力图逐格填充
 - 重训练阶段直接在 `TS_RETRAINING` 状态中一次性跑完 400 次迭代（因为 ~5ms 足够快，不需要分帧）
 
 ---
@@ -372,6 +404,7 @@ main() 每帧调用
       elasticNet_corrod_drop_iter()  // 单次坐标下降迭代（循环 400 次）
       pred_nd_linear_batch_vMatrix_arr()  // 批量预测
       calc_mse_carr()                // 计算 MSE
+      vMatrix_set(mse_grid, ...)     // 存入热力图数据  ← f.c 新增
       -> 更新 best_alpha/best_lambda/best_mse
     -> [TS_RETRAINING]
       elasticNet_corrod_drop_iter()  // 用最佳参数在全集上再训练 400 次
@@ -396,9 +429,11 @@ scene_predict_draw() -> 用户点击 "Predict Hardness"
 | `Dataset_init` | `utils/dataset.c` | 初始化数据集结构体 |
 | `Dataset_free` | `utils/dataset.c` | 释放数据集内存 |
 | `Dataset_norm_Zscore` | `utils/dataset.c` | 数据集特征 Z-score 归一化 |
+| `Dataset_target_norm_Zscore` | `utils/dataset.c` | 目标值 Z-score 归一化 |
 | `Dataset_split` | `utils/dataset.c` | 按比例划分训练/测试集 |
 | `vMatrix_init` | `utils/matrix.c` | 初始化矩阵 |
 | `vMatrix_get` | `utils/matrix.c` | 获取矩阵中某个元素 |
+| `vMatrix_set` | `utils/matrix.c` | 设置矩阵中某个元素（f.c 新增用于 mse_grid） |
 | `vMatrix_line_from_arr` | `utils/matrix.c` | 将数组写入矩阵的某一行 |
 | `vMatrix_row_to_LVector2` | `utils/matrix.c` | 将矩阵的两列转为点集（用于绘图） |
 | `elasticNet_corrod_drop_iter` | `utils/regression.c` | 单次弹性网络坐标下降迭代 |
@@ -406,13 +441,29 @@ scene_predict_draw() -> 用户点击 "Predict Hardness"
 | `pred_nd_linear_batch_vMatrix_arr` | `utils/regression.c` | 批量预测整个数据集 |
 | `denorm_prediction_Zscore` | `utils/dataset.c` | 将归一化的预测值还原为原始尺度 |
 | `PlotScatter` | `utils/plot.c` | 绘制散点图（raylib） |
+| `PlotHeatmap_text` | `utils/plot.c` | 绘制带数值的 MSE 热力图（f.c 新增） |
+| `heatmap_value_to_color_green_red` | `utils/plot.c` | 绿→红配色方案（低 MSE=绿，高 MSE=红） |
 
 ---
 
-## 9. 常见问题 FAQ
+## 9. 版本演进（c.c → f.c）
+
+| 特性 | c.c（旧版） | f.c（最新版） |
+|------|------------|--------------|
+| alpha 搜索数量 | 6 个 (0.1~1.0 step 0.2) | **10 个** (0.1~1.0 step 0.1) |
+| 网格搜索循环数 | 6×30×3 = 540 | **10×30×3 = 900** |
+| 训练场景可视化 | 手绘损失曲线（蓝色折线） | **MSE 热力图**（PlotHeatmap_text） |
+| 超参数调整 | 无交互式调整 | **键盘 ←→↑↓ 调整 max_iter / n_repeats** |
+| mse_grid 存储 | 无 | `vMatrix mse_grid` 存储所有格子 MSE |
+| 全量评估展示 | MSE 和 R² | **MSE + Orig RMSE**（原始尺度），R² 注释掉 |
+| 初始 loss 记录 | 无 | 网格搜索和重训练开始时记录参数全零时的 loss |
+
+---
+
+## 10. 常见问题 FAQ
 
 ### 为什么训练时要取子集（300 条）而不是用全量数据？
-网格搜索要跑 6x30x3 = 540 次完整训练，每次要在测试集上评估。如果每次都用 620 条数据，总速度会慢很多。300 条子集足以比较不同超参数的相对优劣。
+网格搜索要跑 10×30×3 = 900 次完整训练，每次要在测试集上评估。如果每次都用 620 条数据，总速度会慢很多。300 条子集足以比较不同超参数的相对优劣。
 
 ### 为什么坐标下降每轮只更新一个系数？
 这是该类算法（坐标下降）的设计哲学：把复杂的高维优化问题拆成一系列简单的一维优化问题。每个一维问题有**解析解**（直接用公式算出最佳值），不需要调整学习率，比梯度下降更稳定。
@@ -430,3 +481,6 @@ scene_predict_draw() -> 用户点击 "Predict Hardness"
 
 ### CSV 为什么有 13 列但特征只有 11 个？
 13 列分别是：id（序号，无用）、Hardness（目标值，莫氏硬度）、以及 11 个矿物物理化学特征（如原子量、密度、电离能等）。代码中的 `data_arr + 2` 跳过了前两列。
+
+### 热力图的颜色代表什么？
+热力图使用绿色到红色的渐变配色：**绿色表示该 (alpha, lambda) 组合的 MSE 较低（预测效果更好）**，红色表示 MSE 较高。通过热力图可以直观地看到最佳超参数所在的区域。

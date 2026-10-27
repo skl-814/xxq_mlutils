@@ -34,8 +34,15 @@ Rectangle PlotScatter_with_clusters(const Dataset ds, int col_x, int col_y, int 
 
 Color heatmap_value_to_color_gray(double val, double min, double max);
 Color heatmap_value_to_color_red_green(double val, double min, double max);
+Color heatmap_value_to_color_green_red(double val, double min, double max);
 
 Rectangle PlotHeatmap(const vMatrix data, const double* xrange, const size_t xcount, const double* yrange, const size_t ycount,  
+    const iVec2 pos, const iVec2 size, const char* title, const char* xtitle, const char* ytitle, 
+    Uiconfig uiconf,
+    Color (*value_to_color)(double val, double min, double max));
+
+
+Rectangle PlotHeatmap_text(const vMatrix data, const char* xmaxstr, const char* ymaxstr, const char* corner_numstr, const size_t xcount, const size_t ycount,  
     const iVec2 pos, const iVec2 size, const char* title, const char* xtitle, const char* ytitle, 
     Uiconfig uiconf,
     Color (*value_to_color)(double val, double min, double max));

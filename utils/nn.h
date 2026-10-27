@@ -24,6 +24,7 @@ typedef struct {
     vMatrix grad_bias;
 
     vMatrix input_cache;
+    vMatrix _Z_cache;
     vMatrix output_cache;
 
     ActivationType activation;

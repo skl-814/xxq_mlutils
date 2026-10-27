@@ -1,5 +1,5 @@
 # 代码理解总结 — 弹性网络矿物硬度预测器
-我已仔细阅读两份文档，对 `ourproj/c.c` 的整体架构、训练流程、GUI 交互和代码细节有了完整理解。下面把理解的内容结构化整理，作为后续文档工作的基础。
+我已仔细阅读 `ourproj/f.c`（最新版），对整体架构、训练流程、GUI 交互和代码细节有了完整理解。下面把理解的内容结构化整理，作为后续文档工作的基础。
 ---
 ## 一、程序定位与核心特性
 | 维度 | 说明 |
@@ -13,7 +13,7 @@
 ## 二、核心架构（三层次）
 ### 1. 状态层：`AppState` 全局结构体
 程序的"大脑"，集中管理：
-- **数据区**：`ds`（数据集）、`model`（线性模型 k[0..11]）、`nconf`（归一化统计量）、`rownorminfos`
+- **数据区**：`ds`（数据集）、`model`（线性模型 k[0..11]）、`nconf`（归一化统计量）、`rownorminfos`、`mse_grid`（10×30 MSE 热力图矩阵，f.c 新增）
 - **训练状态区**：`train_status`、`best_alpha/lambda/mse`
 - **损失曲线区**：`loss_history`（动态数组）+ count/capacity
 - **网格搜索中间态**：`search_ds`（300 样本子集）、`search_ai/li/rp/iter/...`
@@ -49,7 +49,7 @@ CSV 加载 → Z-score 归一化 → 网格搜索(子集 300 条) → 全集重�
 $$x_{\text{normed}} = \frac{x - \mu}{\sigma}$$
 **必要性**：特征尺度差异巨大（原子量 ~200 vs 密度 ~5），正则化对尺度敏感，必须归一化。
 ### Step 3：网格搜索（核心）
-- **搜索空间**：α ∈ {0.1, 0.2, 0.4, 0.6, 0.8, 1.0}（6 个）× λ 序列（30 个，等比衰减）× 重复 3 次 = **540 次训练**
+- **搜索空间**：α ∈ {0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0}（**10 个**，f.c 从旧版 6 个扩展而来）× λ 序列（30 个，等比衰减）× 重复 3 次 = **900 次训练**
 - **λ_max 公式**：$$\lambda_{\max} = \frac{1}{\alpha} \cdot \max_{j} \left| \frac{1}{n} \sum_{i} x_{ij}(y_i - \bar{y}) \right|$$
 - **每格流程**：80/20 划分 → 400 次坐标下降 → 测试集 MSE → 3 次取平均 → 与 `best_mse` 比较
 ### Step 4：坐标下降
@@ -91,38 +91,39 @@ Hardness = ŷ · σ_target + μ_target
 - 左右键 / 点击切换 X/Y 轴特征
 - 临时分配的 `LVector2.vector` 必须手动 `free()`
 ### 5. 训练场景
-- 左侧：控制面板（按钮 + 进度条 + 评估指标 MSE/R²/RMSE）
-- 右侧：手绘损失曲线（坐标轴 + 蓝色折线）
+- 左侧：控制面板（按钮 + 进度条 + 评估指标 MSE / Orig RMSE；R² 已注释掉）
+- 右侧：**MSE 网格热力图**（`PlotHeatmap_text`，绿→红配色，f.c 新增替代旧版手绘损失曲线）
 ---
 ## 六、关键代码段定位
 | 功能 | 函数 | 行号范围 |
 |------|------|----------|
-| 文件行数统计 | `getfilelines()` | 109–122 |
-| CSV 解析 | `readcsv_mineraldataset()` | 124–183 |
-| MSE 计算 | `calc_mse_carr()` | 187–193 |
-| R² 计算 | `calc_r2_carr()` | 195–205 |
-| λ_max 计算 | `compute_lambda_max()` | 207–223 |
-| λ 序列生成 | `generate_lambda_sequence()` | 226–232 |
-| 按钮绘制 | `draw_button()` | 236–245 |
-| 按钮点击 | `button_clicked()` | 247–249 |
+| 文件行数统计 | `getfilelines()` | 118–131 |
+| CSV 解析 | `readcsv_mineraldataset()` | 133–192 |
+| MSE 计算 | `calc_mse_carr()` | 196–202 |
+| R² 计算 | `calc_r2_carr()` | 204–214 |
+| λ_max 计算 | `compute_lambda_max()` | 216–233 |
+| λ 序列生成 | `generate_lambda_sequence()` | 235–241 |
+| 按钮绘制 | `draw_button()` | 245–254 |
+| 按钮点击 | `button_clicked()` | 256–258 |
 | 导航栏 | `draw_nav_bar()` | 260–295 |
 | 封面 | `scene_cover_draw()` | 297–328 |
-| 数据视图 | `scene_data_draw()` | 330–404 |
-| 训练更新 | `scene_train_update()` | 406–514 |
-| 训练绘制 | `scene_train_draw()` | 516–762 |
-| 预测场景 | `scene_predict_draw()` | 764–887 |
-| 关于页面 | `scene_about_draw()` | 889–931 |
-| 初始化 | `app_init()` | 943–973 |
-| 清理 | `app_cleanup()` | 976–982 |
-| 主函数 | `main()` | 995–1041 |
+| 封面 | `scene_cover_draw()` | 299–329 | 
+| 数据视图 | `scene_data_draw()` | 333–404 |
+| 训练更新 | `scene_train_update()` | 408–540 |
+| 训练绘制 | `scene_train_draw()` | 545–838 |
+| 预测场景 | `scene_predict_draw()` | 851–965 |
+| 关于页面 | `scene_about_draw()` | 969–1009 |
+| 初始化 | `app_init()` | 1030–1061 |
+| 清理 | `app_cleanup()` | 1063–1069 |
+| 主函数 | `main()` | 1073–1119 |
 ---
 ## 七、依赖外部函数（utils/ 模块）
 | 模块 | 主要函数 |
 |------|----------|
-| `dataset.c` | `Dataset_init/free`、`Dataset_norm_Zscore`、`Dataset_split`、`denorm_prediction_Zscore` |
-| `matrix.c` | `vMatrix_init/get/line_from_arr/row_to_LVector2` |
+| `dataset.c` | `Dataset_init/free`、`Dataset_norm_Zscore`、`Dataset_target_norm_Zscore`、`Dataset_split`、`denorm_prediction_Zscore` |
+| `matrix.c` | `vMatrix_init/get/set/free/line_from_arr/row_to_LVector2`（`set` 和 `free` 为 f.c 新增使用） |
 | `regression.c` | `elasticNet_corrod_drop_iter`、`pred_nd_linear_arr`、`pred_nd_linear_batch_vMatrix_arr` |
-| `plot.c` | `PlotScatter` |
+| `plot.c` | `PlotScatter`、**`PlotHeatmap_text`**、**`heatmap_value_to_color_green_red`**（f.c 新增使用） |
 | `smath.h` | `Vec2`、`iVec2`、`LVector2` 等基础类型 |
 ---
 ## 八、可整理的文档方向（建议）

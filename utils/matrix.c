@@ -12,7 +12,7 @@
 
 // helper func
 
-size_t _get_integer_length(long long num) {
+static inline size_t _get_integer_length(long long num) {
     size_t len = 0;
     do {
         len++;
@@ -23,7 +23,7 @@ size_t _get_integer_length(long long num) {
 }
 
 // return the init Matrix's ptr. if failed,return NULL.
-vMatrix* vMatrix_init(vMatrix* m, Mshape shape) {
+vMatrix* _vMatrix_init(vMatrix* m, Mshape shape) {
     m->shape = shape;
     m->data = (double*) calloc(shape.lines*shape.rows, sizeof(double));
     if (m->data==NULL) {
@@ -33,10 +33,48 @@ vMatrix* vMatrix_init(vMatrix* m, Mshape shape) {
     return m;
 }
 
-void vMatrix_free(vMatrix* m) {
+// return the init Matrix's ptr. if failed,return NULL.
+vMatrix* vMatrix_init(vMatrix* m, Mshape shape) {
+    if (m==NULL) {
+        printf("Debug: empty pointer used for vMatrix_init;\n");
+        return NULL;
+    }
+    m->shape = shape;
+
+    if (m->data!=NULL) {
+        free(m->data);
+    }
+    m->data = (double*) calloc(shape.lines*shape.rows, sizeof(double));
+    if (m->data==NULL) {
+        printf("Debug: cannot calloc memory for init the Matrix\n");
+        return NULL;
+    }
+    return m;
+}
+
+void _vMatrix_free(vMatrix* m) {
     free(m->data);
     m->shape = (Mshape) {0, 0};
     m->data = NULL;
+}
+
+void vMatrix_free(vMatrix* m) {
+    if (m==NULL) {
+        return;
+    }
+    free(m->data);
+    m->shape = (Mshape) {0, 0};
+    m->data = NULL;
+}
+
+static inline double* _vMatrix_set(vMatrix m, const Mposition pos, const double value) {
+    m.data[m.shape.rows*pos.line + pos.row] = value;
+    return &m.data[m.shape.rows*pos.line + pos.row];
+
+}
+
+static inline void _vMatrix_set_only(vMatrix m, const Mposition pos, const double value) {
+    m.data[m.shape.rows*pos.line + pos.row] = value;
 }
 
 // return the ptr of the element that is set. return NULL if failed
@@ -47,6 +85,11 @@ double* vMatrix_set(vMatrix m, const Mposition pos, const double value) {
     }
     return NULL;
 }
+
+static inline double _vMatrix_get(const vMatrix m, const Mposition pos) {
+    return m.data[m.shape.rows*pos.line + pos.row];
+}
+
 // if failed, return 0 as default
 double vMatrix_get(const vMatrix m, const Mposition pos) {
     if (pos.line<m.shape.lines&&pos.row<m.shape.rows) {
@@ -84,7 +127,7 @@ vVecN vMatrix_getline(const vMatrix m, size_t line) {
 }
 
 // return a double array of a line, but deep copy
-// note: use vMatrix_get() instead as this cannot create a view of a row of matrix,it copys data to a new mem
+// note: for common use of getting a value,use vMatrix_get() instead as this cannot create a view of a row of matrix,it copys data to a new mem
 double* vMatrix_getrow_arr(const vMatrix m, size_t row) {
     if (row<m.shape.rows) {
         double* arr = (double*) calloc(m.shape.lines, sizeof(double));
@@ -202,9 +245,16 @@ void print_vMatrix(const vMatrix matrix,int prec) {
 // the target vMatrix will be set as same as the source.
 // be careful when use it
 vMatrix* vMatrix_copy(const vMatrix src, vMatrix* dst) {
+    if (dst==NULL) {
+        printf("Debug: dst is NULL.return NULL instead do anything.\n");
+        return NULL;
+    }
     if (!Mshape_eq(src.shape, dst->shape)) {
-        vMatrix_free(dst);
-        vMatrix_init(dst, src.shape);
+        _vMatrix_free(dst);
+        if ( _vMatrix_init(dst, src.shape) == NULL) {
+            printf("Debug: failed to malloc memory for new matrix.\n");
+            return NULL;
+        }
     }
     
     memcpy(dst->data, src.data, dst->shape.lines*dst->shape.rows * sizeof(double));
@@ -274,34 +324,40 @@ size_t vMatrix_row_to_LVector2(const vMatrix m, LVector2* lvec, size_t row1, siz
     }
 }
 
-bool Mshape_eq(const Mshape msa, const Mshape msb) {
-    if (msa.lines==msb.lines&&msa.rows==msb.rows) {
-        return true;
-    }
-    return false;
-}
+
 
 // Matrix maths
 
 // return (vMatrix*) mb
 // return NULL if ma and mb have different shape.
 vMatrix* vMatrix_transpose(const vMatrix ma, vMatrix* mb) {
+    if (mb==NULL) {
+        printf("Debug: mb is NULL.return NULL.\n");
+        return NULL;
+    }
     if (ma.shape.lines==mb->shape.rows&&ma.shape.rows==mb->shape.lines) {
         for (size_t i=0;i<ma.shape.lines;i++) {
             for (size_t j=0;j<ma.shape.rows;j++) {
                 mb->data[mb->shape.rows*j + i] = ma.data[ma.shape.rows*i + j];
             }
         }
+        return mb;
     }
-    return mb;
+    printf("Debug: wrong matrix shape.cannot transposen.\n");
+    return NULL;
 }
 
 // another version of vMatrix_transpose, return a new vMatrix* as result. please remember to free the result after use it
 vMatrix* vMatrix_transpose_rt(const vMatrix ma) {
     vMatrix* mb = (vMatrix*) malloc(sizeof(vMatrix));
-    mb = vMatrix_init(mb, (Mshape) {ma.shape.rows, ma.shape.lines});
     if (mb==NULL) {
+        printf("Debug: malloc for result matrix failed.\n");
+        return NULL;
+    }
+
+    if (_vMatrix_init(mb, (Mshape) {ma.shape.rows, ma.shape.lines})==NULL) {
         printf("Debug: error to init the result vMatrix,likely to be calloc failed\n");
+        free(mb);
         return NULL;
     }
     for (size_t i=0;i<ma.shape.lines;i++) {
@@ -312,8 +368,11 @@ vMatrix* vMatrix_transpose_rt(const vMatrix ma) {
     return mb;
 }
 
-// return 0 if succeed, 1 if ma,mb have same shape but mc is different.other situation returns -1
+// return 0 if succeed, -2 if mc is NULL, 1 if ma,mb have same shape but mc is different.other situation returns -1.
 int vMatrix_add(const vMatrix ma, const vMatrix mb, vMatrix* mc) {
+    if (mc==NULL) {
+        return -2;
+    }
     // check if matrix has the same shape
     if ( Mshape_eq(ma.shape, mb.shape)&&Mshape_eq(mb.shape,mc->shape)&&Mshape_eq(ma.shape, mc->shape) ) {
         for (size_t i=0;i<ma.shape.lines;i++) {
@@ -333,10 +392,15 @@ int vMatrix_add(const vMatrix ma, const vMatrix mb, vMatrix* mc) {
 // return NULL if failed (the shape of ma and me is different, or failed to init the new vMatrix )
 vMatrix* vMatrix_add_rt(const vMatrix ma, const vMatrix mb) {
     vMatrix* mc = (vMatrix*) malloc(sizeof(vMatrix));
+    if (mc==NULL) {
+        printf("Debug:failed to malloc for result matrix.\n");
+        return NULL;
+    }
     if ( Mshape_eq(ma.shape, mb.shape) ) {
-        mc = vMatrix_init(mc, ma.shape);
-        if (mc==NULL) {
+
+        if (_vMatrix_init(mc, ma.shape)==NULL) {
             printf("Debug: error to init the result vMatrix,likely to be calloc failed\n");
+            free(mc);
             return NULL;
         }
         for (size_t i=0;i<ma.shape.lines;i++) {
@@ -346,12 +410,19 @@ vMatrix* vMatrix_add_rt(const vMatrix ma, const vMatrix mb) {
         }
         return mc;
     }
+
+    free(mc);
     return NULL;
 }
 
 // require mb.shape.lines = 1
 // return 0 if succeed, 1 if ma,mb have required shape but mc is different.other situation returns -1
 int vMatrix_add_broadcast_lines(const vMatrix ma, const vMatrix mb, vMatrix* mc) {
+    if (mc==NULL) {
+        printf("Debug: mc is NULL,cannot use as result container.\n");
+        return -1;
+    }
+
     // check if matrix has the same shape
     if (ma.shape.rows==mb.shape.rows&&mb.shape.lines==1&&Mshape_eq(ma.shape, mc->shape)) {
         for (size_t i=0;i<ma.shape.lines;i++) {
@@ -388,11 +459,17 @@ int vMatrix_scalar_mul(const vMatrix m, const double scalar, vMatrix* rt) {
 // return NULL if failed to init the new vMatrix
 vMatrix* vMatrix_scalar_mul_rt(const vMatrix m, const double scalar) {
     vMatrix* rt = (vMatrix*) malloc(sizeof(vMatrix));
-    vMatrix_init(rt, m.shape);
+    
     if (rt==NULL) {
         printf("Debug: error to init the result vMatrix,likely to be calloc failed\n");
         return NULL;
     }
+    if (_vMatrix_init(rt, m.shape)==NULL) {
+        // alloc mem for matrix failed
+        free(rt);
+        return NULL;
+    }
+
     for (size_t i=0;i<m.shape.lines;i++) {
         for (size_t j=0;j<m.shape.rows;j++) {
             rt->data[m.shape.rows*i + j] = scalar * m.data[m.shape.rows*i + j];
@@ -423,9 +500,15 @@ int vMatrix_handmard_mul(const vMatrix ma, const vMatrix mb, vMatrix* mc) {
 vMatrix* vMatrix_handmard_mul_rt(const vMatrix ma, const vMatrix mb) {
     if (Mshape_eq(ma.shape, mb.shape)) {
         vMatrix* mc = (vMatrix*) malloc(sizeof(vMatrix));
-        vMatrix_init(mc, ma.shape);
+        
         if (mc==NULL) {
             printf("Debug: error to init the result vMatrix,likely to be calloc failed\n");
+            free(mc);
+            return NULL;
+        }
+        if (_vMatrix_init(mc, ma.shape)==NULL) {
+            // failed to alloc mem for matrix
+            free(mc);
             return NULL;
         }
 
@@ -500,8 +583,11 @@ c_ij = a_ik * b_kj
 
 // }
 
-// return 0 if succeeded, 1 if ma.shape and mb.shape dismatch, other situation return -1
+// return 0 if succeeded, 1 if ma.shape and mb.shape dismatch, return 2 if mc is NULL, other situation return -1
 int vMatrix_mul(const vMatrix ma, const vMatrix mb, vMatrix* mc) {
+    if (mc == NULL) {
+        return 2;
+    }
     if (ma.shape.rows != mb.shape.lines) {
         return 1;
     }
@@ -516,15 +602,56 @@ int vMatrix_mul(const vMatrix ma, const vMatrix mb, vMatrix* mc) {
         for (size_t j=0;j<N;j++) {
             double tmp = 0.0;
             for (size_t k=0;k<K;k++) {
-                tmp += vMatrix_get(ma, (Mposition) {i, k}) * vMatrix_get(mb, (Mposition) {k, j});
+                tmp += ma.data[K*i+k] * mb.data[N*k+j];
+                // tmp += _vMatrix_get(ma, (Mposition) {i, k}) * _vMatrix_get(mb, (Mposition) {k, j});
             }
-            vMatrix_set(*mc, (Mposition) {i, j}, tmp);
+            _vMatrix_set_only(*mc, (Mposition) {i, j}, tmp);
 
         }
     }
     return 0;
 }
 
+// return 0 if succeeded, 1 if ma.shape and mb.shape dismatch, return 2 if mc is NULL, other situation return -1
+int vMatrix_mul2(const vMatrix ma, const vMatrix mb, vMatrix* mc) {
+    if (mc == NULL) {
+        return 2;
+    }
+    if (ma.shape.rows != mb.shape.lines) {
+        return 1;
+    }
+    if (!Mshape_eq(mc->shape, (Mshape) {ma.shape.lines, mb.shape.rows})) {
+        return -1;
+    }
+    size_t M = ma.shape.lines;
+    size_t K = ma.shape.rows;
+    size_t N = mb.shape.rows;
+
+    memset(mc->data, 0, M*N*sizeof(double));
+    for (size_t i=0;i<M;i++) {
+        double* restrict c_row = mc->data + N*i;
+        for (size_t k=0;k<K;k++) {
+            const double a_ik = ma.data[K*i+k];
+            const double* restrict b_row = mb.data + N*k;
+            for (size_t j=0;j<N;j++) {
+                c_row[j] += a_ik * b_row[j];
+            }
+        }
+    }
+
+    // for (size_t i=0;i<M;i++) {
+    //     for (size_t j=0;j<N;j++) {
+    //         double tmp = 0.0;
+    //         for (size_t k=0;k<K;k++) {
+    //             tmp += ma.data[K*i+k] * mb.data[N*k+j];
+    //             // tmp += _vMatrix_get(ma, (Mposition) {i, k}) * _vMatrix_get(mb, (Mposition) {k, j});
+    //         }
+    //         _vMatrix_set(*mc, (Mposition) {i, j}, tmp);
+
+    //     }
+    // }
+    return 0;
+}
 
 // // return NULL if failed.
 // vMatrix* vMatrix_mul_rt(const vMatrix ma, const vMatrix mb) {
@@ -572,6 +699,7 @@ int vMatrix_mul(const vMatrix ma, const vMatrix mb, vMatrix* mc) {
 //     return mc;
 
 // }
+
 // return NULL if failed.
 vMatrix* vMatrix_mul_rt(const vMatrix ma, const vMatrix mb) {
     if (ma.shape.rows != mb.shape.lines) {
@@ -587,19 +715,71 @@ vMatrix* vMatrix_mul_rt(const vMatrix ma, const vMatrix mb) {
         printf("Debug: error to malloc for the result vMatrix,likely to be malloc failed\n");
         return NULL;
     }
-    vMatrix_init(mc, (Mshape) {M, N});
+    
+    if (_vMatrix_init(mc, (Mshape) {M, N}) == NULL) {
+        printf("Debug: error to init for the result vMatrix,likely to be calloc failed\n");
+        free(mc);
+        return NULL;
+    }
 
     for (size_t i=0;i<M;i++) {
         for (size_t j=0;j<N;j++) {
             double tmp = 0.0;
             for (size_t k=0;k<K;k++) {
-                tmp += vMatrix_get(ma, (Mposition) {i, k}) * vMatrix_get(mb, (Mposition) {k, j});
+                tmp += ma.data[K*i+k] * mb.data[N*k+j];
+                // tmp += _vMatrix_get(ma, (Mposition) {i, k}) * _vMatrix_get(mb, (Mposition) {k, j});
             }
-            vMatrix_set(*mc, (Mposition) {i, j}, tmp);
+            _vMatrix_set_only(*mc, (Mposition) {i, j}, tmp);
 
         }
     }
-    return 0;
+    return mc;
+}
+
+// return NULL if failed.
+vMatrix* vMatrix_mul_rt2(const vMatrix ma, const vMatrix mb) {
+    if (ma.shape.rows != mb.shape.lines) {
+        return NULL;
+    }
+
+    size_t M = ma.shape.lines;
+    size_t K = ma.shape.rows;
+    size_t N = mb.shape.rows;
+
+    vMatrix* mc = (vMatrix*) malloc(sizeof(vMatrix));
+    if (mc==NULL) {
+        printf("Debug: error to malloc for the result vMatrix,likely to be malloc failed\n");
+        return NULL;
+    }
+    if (_vMatrix_init(mc, (Mshape) {M, N}) == NULL) {
+        printf("Debug: error to init for the result vMatrix,likely to be calloc failed\n");
+        free(mc);
+        return NULL;
+    }
+    memset(mc->data, 0, M*N*sizeof(double));
+    for (size_t i=0;i<M;i++) {
+        double* restrict c_row = mc->data + N*i;
+        for (size_t k=0;k<K;k++) {
+            const double a_ik = ma.data[K*i+k];
+            const double* restrict b_row = mb.data + N*k;
+            for (size_t j=0;j<N;j++) {
+                c_row[j] += a_ik * b_row[j];
+            }
+        }
+    }
+
+    // for (size_t i=0;i<M;i++) {
+    //     for (size_t j=0;j<N;j++) {
+    //         double tmp = 0.0;
+    //         for (size_t k=0;k<K;k++) {
+    //             tmp += ma.data[K*i+k] * mb.data[N*k+j];
+    //             // tmp += _vMatrix_get(ma, (Mposition) {i, k}) * _vMatrix_get(mb, (Mposition) {k, j});
+    //         }
+    //         _vMatrix_set(*mc, (Mposition) {i, j}, tmp);
+
+    //     }
+    // }
+    return mc;
 }
 
 
@@ -610,45 +790,58 @@ double vMatrix_trace(const vMatrix m) {
         for (size_t i=0;i<m.shape.lines;i++) {
             sum += m.data[m.shape.rows*i + i];
         }
+    } else {
+        printf("the matrix doesn't has the shape of N*N,return 0.0 defaultly.\n");
     }
     return sum;
 }
 
-// return 0 if succeeded, 1 if wrong shape
+// return 0 if succeeded, 1 if wrong shape, -1 for other case
 int vMatrix_cofactor(const vMatrix m, const Mposition pos, vMatrix* rt) {
+    if (rt == NULL) {
+        printf("Debug: rt is NULL,not a inited vMatrix.ruturn NULL.\n");
+        return -1;
+    }
     if (
         rt->shape.lines==m.shape.lines-1&&rt->shape.rows==m.shape.rows-1
         &&rt->shape.lines==rt->shape.rows
         &&rt->shape.lines>1&&rt->shape.rows>1
     ) {
-        size_t l = m.shape.lines-1;
+        // size_t l = m.shape.lines-1;
         size_t r = m.shape.rows-1;
         int l_bias=0;
         int r_bias=0;
-        for (size_t i=0;i<m.shape.lines;i++) {
+        for (size_t i=0;i<m.shape.lines-1;i++) {
+            r_bias = 0; // reset for a new i
             if (i==pos.line) {
                 l_bias++;
             }
-            for (size_t j=0;j<m.shape.rows;j++) {
+            for (size_t j=0;j<m.shape.rows-1;j++) {
                 if (j==pos.row) {
                     r_bias++;
                 }
-                rt->data[r*i + j] = m.data[r*(i+l_bias) + (j+r_bias)];
+                rt->data[r*i + j] = m.data[m.shape.rows*(i + l_bias) + (j+r_bias)];
             }
         }
+        return 0;
     }
     printf("Debug: unsutable shape for rt\n");
     return 1;
 }
 
-// return 0 if succeeded, 1 if wrong shape
+// return 0 if succeeded, 1 if wrong shape, -1 for other case
 int vMatrix_algebraic_cofactor(const vMatrix m, const Mposition pos, vMatrix* rt) {
+    if (rt == NULL) {
+        printf("Debug: rt is NULL,not a inited vMatrix.ruturn NULL.\n");
+        return -1;
+    }
+
     if (
         rt->shape.lines==m.shape.lines-1&&rt->shape.rows==m.shape.rows-1
         &&rt->shape.lines==rt->shape.rows
         &&rt->shape.lines>1&&rt->shape.rows>1
     ) {
-        size_t l = m.shape.lines-1;
+        // size_t l = m.shape.lines-1;
         size_t r = m.shape.rows-1;
         int l_bias=0;
         int r_bias=0;
@@ -660,19 +853,28 @@ int vMatrix_algebraic_cofactor(const vMatrix m, const Mposition pos, vMatrix* rt
             element_sign = -1;
         }
 
-        for (size_t i=0;i<m.shape.lines;i++) {
+        for (size_t i=0;i<m.shape.lines-1;i++) {
+            r_bias = 0; // reset for a new i
             if (i==pos.line) {
                 l_bias++;
             }
-            for (size_t j=0;j<m.shape.rows;j++) {
+            for (size_t j=0;j<m.shape.rows-1;j++) {
                 if (j==pos.row) {
                     r_bias++;
                 }
-                rt->data[r*i + j] = element_sign * m.data[r*(i+l_bias) + (j+r_bias)];
+                rt->data[r*i + j] = element_sign * m.data[(i+l_bias)*m.shape.rows + (j+r_bias)];
+                // rt->data[r*i + j] = m.data[r*m.shape.rows + (j+r_bias)];
+
             }
         }
+        // // add sign
+        // int i = 0;
+        // for (size_t j=0;j<rt->shape.rows;j++) {
+        //     rt->data[r*i+j] = element_sign * rt->data[r*i+j];
+        // }
+        return 0;
     }
-    printf("Debug: unsutable shape for rt\n");
+    printf("Debug: unsuitable shape for rt\n");
     return 1;
 }
 
@@ -706,6 +908,18 @@ double vMatrix_det_33(const vMatrix m) {
             a21,a22,a23,
             a31,a32,a33;
         
+        a11 = m.data[0];
+        a12 = m.data[1];
+        a13 = m.data[2];
+
+        a21 = m.data[3];
+        a22 = m.data[4];
+        a23 = m.data[5];
+
+        a31 = m.data[6];
+        a32 = m.data[7];
+        a33 = m.data[8];
+        
         double a = a11*a22*a33 + a31 *a12*a23 + a13 *a21*a32;
         double b = a31*a22*a13 + a11 *a32*a23 + a33 *a21*a12;
         return a - b;
@@ -729,23 +943,26 @@ double _vMatrix_det_recursive(const vMatrix m, const size_t n) {
     for (size_t i=0;i<n;i++) {
         Mposition pos = {0, i};
         // init & error handling
-        if (vMatrix_init(&adets[i], (Mshape) {n, n})==NULL) {
+        if (_vMatrix_init(&adets[i], (Mshape) {n-1, n-1})==NULL) {
             printf("Debug: failed to alloc mem for algerbaic cofactor: calculating det\n");
             // clean trash
             for (size_t j=0;j<i;j++) {
-                vMatrix_free(&adets[j]);
+                _vMatrix_free(&adets[j]);
             }
             return 0.0;
         }
-        
-        // get algerbaic refactor
-        vMatrix_algebraic_cofactor(m, pos, &adets[i]);
+
+        // rt += m.data[m.shape.rows*0 + i] * _vMatrix_det_recursive(adets[i], n-1);
+        // get refactor
+        vMatrix_cofactor(m, pos, &adets[i]);
+        double sign = (i%2==0)? 1.0 : -1.0;
         // call self
-        rt += _vMatrix_det_recursive(adets[i], n-1);
+        rt += sign * m.data[m.shape.rows*0 + i] * _vMatrix_det_recursive(adets[i], n-1);
     }
+    
     // free mem
     for (size_t i=0;i<n;i++) {
-        vMatrix_free(&adets[i]);
+        _vMatrix_free(&adets[i]);
     }
     return rt;
 }
@@ -765,19 +982,21 @@ double _vMatrix_det_recursive2(const vMatrix m, const size_t n) {
     for (size_t i=0;i<n;i++) {
         Mposition pos = {0, i};
         // init & error handling
-        if (vMatrix_init(&adets, (Mshape) {n, n})==NULL) {
+        if (_vMatrix_init(&adets, (Mshape) {n-1, n-1})==NULL) {
             printf("Debug: failed to alloc mem for algerbaic cofactor: calculating det\n");
             return 0.0;
         }
         
-        // get algerbaic refactor
-        vMatrix_algebraic_cofactor(m, pos, &adets);
+        // get refactor
+        vMatrix_cofactor(m, pos, &adets);
         // call self
-        rt += _vMatrix_det_recursive(adets, n-1);
+        double sign = (i%2==0)? 1.0 : -1.0;
+        rt += sign* m.data[m.shape.rows*0+i] * _vMatrix_det_recursive2(adets, n-1);
+        
+        // free mem
+        _vMatrix_free(&adets);
     }
     
-    // free mem
-    vMatrix_free(&adets);
 
     return rt;
 }
@@ -793,9 +1012,13 @@ double vMatrix_det_recursive(const vMatrix m) {
             return vMatrix_det_33(m);
         } else if (n==2) {
             return vMatrix_det_22(m);
+        } else if (n==1) {
+            // only a value in a 1*1 matrix
+            return m.data[0];
         }
     }
-    return 0;
+    // mathematically, empty matrix's det is 1
+    return 1.0;
 }
 
 // // init the vMatrix and fill it with random value
@@ -818,6 +1041,11 @@ double vMatrix_det_recursive(const vMatrix m) {
 // apply func on every elememt of a vMatrix
 // return 0 if succeed, 1 if the shape of m and rt is different
 int vMatrix_apply_elementwise(const vMatrix m, vMatrix* rt, double(*func)(double) ) {
+    if (rt==NULL) {
+        printf("Debug: rt is NULL.return -1.\n");
+        return -1;
+    }
+
     if(Mshape_eq(m.shape, rt->shape)) {
         for (size_t i=0;i<m.shape.lines;i++) {
             for (size_t j=0;j<m.shape.rows;j++) {
@@ -833,6 +1061,11 @@ int vMatrix_apply_elementwise(const vMatrix m, vMatrix* rt, double(*func)(double
 // return 0 if succeed, 1 if the shape of m and rt is different
 // this version cope with func that's has 2 arg,like the PReLU(x, learning_rate)
 int vMatrix_apply_elementwise2(const vMatrix m, vMatrix* rt, double(*func)(double, double), const double val) {
+    if (rt==NULL) {
+        printf("Debug: mb is NULL.return NULL.\n");
+        return -1;
+    }
+
     if(Mshape_eq(m.shape, rt->shape)) {
         for (size_t i=0;i<m.shape.lines;i++) {
             for (size_t j=0;j<m.shape.rows;j++) {
@@ -852,8 +1085,8 @@ vMatrix* vMatrix_apply_elementwise_rt(const vMatrix m, double(*func)(double) ) {
         printf("Debug: error to init the result vMatrix,likely to be calloc failed\n");
         return NULL;
     }
-    vMatrix_init(rt, m.shape);
-    if (rt->data==NULL) {
+    
+    if ( _vMatrix_init(rt, m.shape)==NULL ) {
         free(rt);
         return NULL;
     }
@@ -960,10 +1193,18 @@ size_t vMatrix_norm_Zscore_row_arr(const vMatrix m, double* rt, const size_t row
 }
 
 // norm a row of a vMatrix
-// return 0 if succeeded, 1 if the vec.dimension and m.shape.lines os different, -1 if calloc failed
+// `vec` should be a newly declared pointer with no memory allcated with it,as this func will alloc mem to it,this will return -2
+// return 0 if succeeded, 1 if the vec.dimension and m.shape.lines os different, -1 if calloc failed, -2 if vec is NULL
 int vMatrix_norm_Zscore_row_vecn(const vMatrix m, VecN* vec, const size_t row) {
+    if (vec == NULL) {
+        printf("Debug: vec is NULL.\n");
+        return -2;
+    }
     if (vec->dimension == m.shape.lines) {
-
+        if (vec->vector != NULL) {
+            printf("Debug: `vec` should be a newly declared pointer with no memory allcated with it,as this func will alloc mem to it.reject to do anything.\n");
+            return -2;
+        }
         vec->vector = (double*) calloc(m.shape.lines, sizeof(double));
         if (vec->vector==NULL) {
             printf("Debug: error to init the result vector,likely to be calloc failed\n");
@@ -993,10 +1234,16 @@ int vMatrix_norm_Zscore_row_vecn(const vMatrix m, VecN* vec, const size_t row) {
 // another version of vMatrix_norm_Zscore_row_vecn, return a new VecN* as result. please remember to free the result after use it
 VecN* vMatrix_norm_Zscore_row_vecn_rt(const vMatrix m, const size_t row) {
     VecN* vec = (VecN*) malloc(sizeof(VecN));
+    if (vec == NULL) {
+        printf("Debug: failed to malloc memory for result vector.\n");
+        return NULL;
+    }
+
     vec->dimension = m.shape.lines;
     vec->vector = (double*) calloc(m.shape.lines, sizeof(double));
     if (vec->vector==NULL) {
         printf("Debug: error to init the result vMatrix,likely to be calloc failed\n");
+        free(vec);
         return NULL;
     }
 
@@ -1020,8 +1267,12 @@ VecN* vMatrix_norm_Zscore_row_vecn_rt(const vMatrix m, const size_t row) {
 }
 
 // norm a vMatrix
-// return 0 if succeeded, 1 if the m.shape and rt.shape os different
+// return 0 if succeeded, 1 if the m.shape and rt.shape os different, -1 if rt is NULL
 int vMatrix_norm_Zscore_batch_vMatrix(const vMatrix m, vMatrix* rt) {
+    if (rt==NULL) {
+        printf("Debug: mb is NULL.return NULL.\n");
+        return -1;
+    }
     if (Mshape_eq(m.shape, rt->shape)) {
         for (size_t j=0;j<m.shape.rows;j++) {
             // each row
@@ -1045,8 +1296,12 @@ int vMatrix_norm_Zscore_batch_vMatrix(const vMatrix m, vMatrix* rt) {
 }
 
 // norm a vMatrix, and the change is write to itself
-// return 0 if succeeded, 1 if the m.shape and rt.shape os different
+// return 0 if succeeded, 1 if the m.shape and rt.shape os different, -1 if m is NULL
 int vMatrix_norm_Zscore_batch_self(vMatrix* m) {
+    if (m==NULL) {
+        printf("Debug: mb is NULL.return -1.\n");
+        return -1;
+    }
     for (size_t j=0;j<m->shape.rows;j++) {
         // each row
         double ave = vMatrix_ave_row(*m, j);

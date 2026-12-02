@@ -2,6 +2,7 @@
 
 #include "smath.h"
 #include <stddef.h>
+#include <stdbool.h>
 
 #define MSHAPE
 // avoid repeat define Mshape
@@ -35,6 +36,9 @@ double* vMatrix_set(vMatrix m, const Mposition pos, const double value);
 
 double vMatrix_get(const vMatrix m, const Mposition pos);
 
+static inline double* _vMatrix_getline_arr(const vMatrix m, size_t line) {
+    return m.data + m.shape.rows*line;
+}
 double* vMatrix_getline_arr(const vMatrix m, size_t line);
 vVecN vMatrix_getline(const vMatrix m, size_t line);
 
@@ -56,7 +60,12 @@ size_t vMatrix_line_to_LVector2(const vMatrix m, LVector2* lvec, size_t line1, s
 size_t vMatrix_row_to_LVector2(const vMatrix m, LVector2* lvec, size_t row1, size_t row2);
 void print_vMatrix(const vMatrix matrix,int prec);
 
-bool Mshape_eq(const Mshape msa, const Mshape msb);
+static inline bool Mshape_eq(const Mshape msa, const Mshape msb) {
+    if (msa.lines==msb.lines&&msa.rows==msb.rows) {
+        return true;
+    }
+    return false;
+}
 // matrix maths
 
 vMatrix* vMatrix_transpose(const vMatrix ma, vMatrix* mb);
